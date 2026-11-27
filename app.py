@@ -1,6 +1,6 @@
 """Tu Cobro - backend Flask. Persistencia JSON atómica con copias diarias (data.json + backups/)."""
 import csv, io, json, math, os, re, secrets, shutil, threading, time, uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 from flask import Flask, jsonify, request, Response
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -58,7 +58,7 @@ def me():
     s = db["sessions"].get(tok(request.headers.get("X-Token", "")))
     u = db["users"].get(s["uid"]) if s and s["exp"] > time.time() else None
     if u:
-        for k, v in (("extras", []), ("cierres", {}), ("gastos", []), ("bases", {})): u.setdefault(k, v)
+        for k, v in (("extras", []), ("cierres", {}), ("gastos", []), ("bases", {}), ("credits", [])): u.setdefault(k, v)
     return u
 
 def find(key):
@@ -157,36 +157,135 @@ def profile():
 # ---------- Cobros ----------
 def closed(u, f): return bool(u["cierres"].get(f))
 
+def prev_day_str(d):
+    dt = datetime.strptime(d, "%Y-%m-%d") - timedelta(days=1)
+    return dt.strftime("%Y-%m-%d")
+
 def summary(u, d):
-    rows, todos_creditos, activos, hist, completados, rec, cartera = [], [], [], [], [], 0, 0
+    prev_d = prev_day_str(d)
+    rows, todos_creditos, activos, hist, completados = [], [], [], [], []
+    rec = 0
+    abonos_dia_anterior = 0
+    cartera = 0
+    capital_activo = 0
+    total_cancelado = 0
+    total_cartulinas_activas = 0
+    total_abonadas = 0
+    boletas_dia = 0
+
     for c in u["credits"]:
-        pagado = sum(a["monto"] for a in c["abonos"])
-        saldo, bal = max(round(c["total"] - pagado), 0), c["total"]
-        hoy = sum(a["monto"] for a in c["abonos"] if a["fecha"] == d)
-        rec += hoy; cartera += saldo
-        for a in c["abonos"]:
+        abonos = c.get("abonos", [])
+        pagado = sum(a["monto"] for a in abonos)
+        saldo = max(round(c["total"] - pagado), 0)
+        hoy_abonos = [a for a in abonos if a["fecha"] == d]
+        hoy = sum(a["monto"] for a in hoy_abonos)
+        hoy_registrado = len(hoy_abonos) > 0
+        boletas_dia += len(hoy_abonos)
+
+        abonos_dia_anterior += sum(a["monto"] for a in abonos if a["fecha"] == prev_d)
+        rec += hoy
+        cartera += saldo
+
+        bal = c["total"]
+        for idx, a in enumerate(abonos):
             bal -= a["monto"]
-            hist.append(dict(fecha=a["fecha"], cliente=c["cliente"], monto=int(a["monto"]), saldo=int(max(round(bal), 0))))
+            hist.append(dict(
+                cid=c["id"],
+                idx=idx,
+                fecha=a["fecha"],
+                cliente=c["cliente"],
+                monto=int(a["monto"]),
+                saldo=int(max(round(bal), 0))
+            ))
+
         if saldo > 0:
-            activos.append(dict(cliente=c["cliente"], total=int(c["total"]), saldo=int(saldo)))
+            total_cartulinas_activas += 1
+            capital_activo += int(c.get("capital", 0))
+            activos.append(dict(
+                id=c["id"],
+                cliente=c["cliente"],
+                cc=c.get("cc", ""),
+                direccion=c.get("direccion", ""),
+                tel=c.get("tel", ""),
+                capital=int(c.get("capital", 0)),
+                interes=c.get("interes", 0),
+                dias=c.get("dias", 24),
+                total=int(c["total"]),
+                saldo=int(saldo)
+            ))
+            if pagado > 0:
+                total_abonadas += 1
         else:
+            total_cancelado += int(c["total"])
             completados.append(dict(id=c["id"], cliente=c["cliente"], total=int(c["total"])))
 
-        todos_creditos.append(dict(id=c["id"], cliente=c["cliente"], saldo=int(saldo), cuota=int(c["cuota"])))
+        todos_creditos.append(dict(
+            id=c["id"],
+            cliente=c["cliente"],
+            cc=c.get("cc", ""),
+            direccion=c.get("direccion", ""),
+            tel=c.get("tel", ""),
+            capital=int(c.get("capital", 0)),
+            interes=c.get("interes", 0),
+            dias=c.get("dias", 24),
+            saldo=int(saldo),
+            cuota=int(c["cuota"])
+        ))
 
-        if saldo > 0 or hoy > 0:
-            est = "Pagado" if hoy >= c["cuota"] or saldo <= 0 else ("En espera" if c.get("espera") == d else "Pendiente")
-            rows.append({**{k: c.get(k, "") for k in ("id", "cliente", "cc", "direccion", "tel")},
-                         "total": int(c["total"]), "cuota": int(c["cuota"]), "saldo": int(saldo), "hoy": int(hoy), "estado": est,
-                         "faltan": int(math.ceil(saldo / c["cuota"]) if saldo else 0)})
-    egresos = sum(c["capital"] for c in u["credits"] if c["fecha"] == d)
-    gastos, extras = [g for g in u["gastos"] if g["fecha"] == d], [x for x in u["extras"] if x["fecha"] == d]
-    gt, et, base = sum(g["monto"] for g in gastos), sum(x["monto"] for x in extras), u["bases"].get(d, 0)
+        if saldo > 0 or hoy_registrado:
+            est = "Pagado" if (hoy >= c["cuota"] and c["cuota"] > 0) or saldo <= 0 else ("En espera" if c.get("espera") == d else "Pendiente")
+            rows.append({
+                **{k: c.get(k, "") for k in ("id", "cliente", "cc", "direccion", "tel")},
+                "capital": int(c.get("capital", 0)),
+                "interes": c.get("interes", 0),
+                "dias": c.get("dias", 24),
+                "total": int(c["total"]),
+                "cuota": int(c["cuota"]),
+                "saldo": int(saldo),
+                "hoy": int(hoy),
+                "hoy_registrado": hoy_registrado,
+                "estado": est,
+                "faltan": int(math.ceil(saldo / c["cuota"]) if saldo and c["cuota"] else 0)
+            })
+
+    creditos_dia = sum(c["capital"] for c in u["credits"] if c["fecha"] == d)
+    gastos = [g for g in u["gastos"] if g["fecha"] == d]
+    extras = [x for x in u["extras"] if x["fecha"] == d]
+    gt = sum(g["monto"] for g in gastos)
+    et = sum(x["monto"] for x in extras)
+    base = u["bases"].get(d, 0)
+    ingresos = rec + et
+    egresos = creditos_dia + gt
+    acumulado = base + rec + et - gt
+    caja = base + ingresos - egresos
+
     hist.sort(key=lambda h: h["fecha"], reverse=True)
-    return dict(rows=rows, todos_creditos=todos_creditos, activos=activos, completados=completados, historial=hist[:80],
-                recaudo=int(rec), cartera=int(cartera), base=int(base), egresos=int(egresos),
-                gastos=gastos, gastos_total=int(gt), extras=extras, extras_total=int(et), abierta=not closed(u, d),
-                caja=int(base + rec + et - egresos - gt))
+    return dict(
+        rows=rows,
+        todos_creditos=todos_creditos,
+        activos=activos,
+        completados=completados,
+        historial=hist[:80],
+        recaudo=int(rec),
+        cartera=int(cartera),
+        base=int(base),
+        creditos=int(creditos_dia),
+        abonos_dia_anterior=int(abonos_dia_anterior),
+        ingresos=int(ingresos),
+        egresos=int(egresos),
+        acumulado=int(acumulado),
+        boletas=int(boletas_dia),
+        total_cartulinas_activas=int(total_cartulinas_activas),
+        total_abonadas=int(total_abonadas),
+        capital_activo=int(capital_activo),
+        total_cancelado=int(total_cancelado),
+        gastos=gastos,
+        gastos_total=int(gt),
+        extras=extras,
+        extras_total=int(et),
+        abierta=not closed(u, d),
+        caja=int(caja)
+    )
 
 def guard(f):
     u = me()
@@ -201,6 +300,29 @@ def data():
     if not u: return err("Sesión expirada", 401)
     if not okdate(request.args.get("date")): return err("Fecha inválida")
     return jsonify(summary(u, request.args["date"]))
+
+@app.get("/api/reports/boletas")
+def report_boletas():
+    u = me()
+    if not u: return err("Sesión expirada", 401)
+    desde = request.args.get("desde", "")
+    hasta = request.args.get("hasta", "")
+    if not okdate(desde) or not okdate(hasta):
+        return err("Rango de fechas inválido")
+    if desde > hasta:
+        return err("La fecha inicial no puede ser mayor que la fecha final")
+    items = []
+    for c in u["credits"]:
+        for a in c.get("abonos", []):
+            f = a.get("fecha", "")
+            if desde <= f <= hasta:
+                items.append({
+                    "fecha": f,
+                    "cliente": c["cliente"],
+                    "monto": int(a.get("monto", 0))
+                })
+    items.sort(key=lambda x: x["fecha"], reverse=True)
+    return jsonify(desde=desde, hasta=hasta, total_boletas=len(items), items=items[:150])
 
 @app.post("/api/credits")
 def new_credit():
@@ -220,45 +342,76 @@ def new_credit():
     save()
     return jsonify(ok=True)
 
+@app.post("/api/credits/<cid>/edit")
+def edit_credit(cid):
+    u = me()
+    if not u: return err("Sesión expirada", 401)
+    c = next((c for c in u["credits"] if c["id"] == cid), None)
+    if not c: return err("Crédito no encontrado", 404)
+    d = request.json or {}
+    try:
+        cap, it, dias = float(d["capital"]), float(d["interes"]), int(d["dias"])
+        assert 0 < cap < 1e10 and 0 <= it <= 1000 and 0 < dias <= 1000 and str(d.get("cliente", "")).strip()
+    except Exception: return err("Revisa cliente, capital, interés y plazo")
+    total = cap * (1 + it / 100)
+    c["cliente"] = d["cliente"].strip()[:80]
+    c["cc"] = digits(d.get("cc", c.get("cc", "")))[:15]
+    c["direccion"] = str(d.get("direccion", c.get("direccion", ""))).strip()[:120]
+    c["tel"] = digits(d.get("tel", c.get("tel", "")))[:15]
+    c["capital"] = int(cap)
+    c["interes"] = it
+    c["dias"] = dias
+    c["total"] = int(round(total))
+    c["cuota"] = int(math.ceil(total / dias))
+
+    if "despues" in d:
+        u["credits"] = [x for x in u["credits"] if x["id"] != cid]
+        ids, pos = [x["id"] for x in u["credits"]], d.get("despues", "")
+        u["credits"].insert(ids.index(pos) + 1 if pos in ids else (0 if not pos else len(ids)), c)
+
+    save()
+    return jsonify(ok=True)
+
 @app.post("/api/credits/<cid>/pay")
 def pay(cid):
     d = request.json or {}
     u, e = guard(d.get("fecha"))
     if e: return e
     c = next((c for c in u["credits"] if c["id"] == cid), None)
-    try: m = float(d["monto"]); assert 0 < m < 1e10 and c
+    try:
+        m = float(d["monto"])
+        assert 0 <= m < 1e10 and c
     except Exception: return err("Monto inválido")
-    c["abonos"].append(dict(fecha=d["fecha"], monto=int(m))); c.pop("espera", None)
+    c["abonos"].append(dict(fecha=d["fecha"], monto=int(round(m))))
+    c.pop("espera", None)
     save()
     return jsonify(ok=True)
 
-@app.post("/api/credits/batch-pay")
-def batch_pay():
+@app.post("/api/credits/<cid>/pay/delete")
+def delete_pay(cid):
+    u = me()
+    if not u: return err("Sesión expirada", 401)
+    c = next((c for c in u["credits"] if c["id"] == cid), None)
+    if not c: return err("Crédito no encontrado", 404)
     d = request.json or {}
     fecha = d.get("fecha")
-    u, e = guard(fecha)
-    if e: return e
-    items = d.get("items") or []
-    if not isinstance(items, list) or not items:
-        return err("No hay abonos para aplicar")
-    by_id = {c["id"]: c for c in u["credits"]}
-    applied = 0
-    for it in items:
-        cid = str(it.get("id", "")).strip()
-        c = by_id.get(cid)
-        if not c: continue
-        try:
-            m = float(it.get("monto", 0))
-            assert 0 < m < 1e10
-        except Exception:
-            continue
-        c["abonos"].append(dict(fecha=fecha, monto=int(round(m))))
-        c.pop("espera", None)
-        applied += 1
-    if not applied:
-        return err("No se pudo registrar ningún abono válido")
+    if fecha and not okdate(fecha): return err("Fecha inválida")
+
+    abonos = c.get("abonos", [])
+    idx = d.get("index")
+    if isinstance(idx, int) and 0 <= idx < len(abonos):
+        abonos.pop(idx)
+    elif fecha:
+        for i in range(len(abonos) - 1, -1, -1):
+            if abonos[i].get("fecha") == fecha:
+                abonos.pop(i)
+                break
+    else:
+        return err("Indica la fecha o el abono a eliminar")
+
+    c["abonos"] = abonos
     save()
-    return jsonify(ok=True, applied=applied)
+    return jsonify(ok=True)
 
 @app.post("/api/credits/<cid>/wait")
 def wait(cid):
@@ -312,13 +465,17 @@ def export():
     w = csv.writer(out, delimiter=';')
     w.writerow(["Tu Cobro", d])
     w.writerow([])
-    w.writerow(["Base inicial", int(s["base"])])
-    w.writerow(["Ingresos (recaudo)", int(s["recaudo"])])
-    w.writerow(["Entradas adicionales", int(s["extras_total"])])
-    w.writerow(["Créditos entregados", int(s["egresos"])])
-    w.writerow(["Gastos", int(s["gastos_total"])])
-    w.writerow(["Efectivo en caja", int(s["caja"])])
-    w.writerow(["Cartera activa", int(s["cartera"])])
+    w.writerow(["Base", int(s["base"])])
+    w.writerow(["Créditos", int(s["creditos"])])
+    w.writerow(["Total Abonos Día anterior", int(s["abonos_dia_anterior"])])
+    w.writerow(["Ingresos", int(s["ingresos"])])
+    w.writerow(["Egresos", int(s["egresos"])])
+    w.writerow(["Acumulado", int(s["acumulado"])])
+    w.writerow(["Boletas", int(s["boletas"])])
+    w.writerow(["Total cartulinas activas", int(s["total_cartulinas_activas"])])
+    w.writerow(["Total abonadas", int(s["total_abonadas"])])
+    w.writerow(["Capital activo", int(s["capital_activo"])])
+    w.writerow(["Total cancelado", int(s["total_cancelado"])])
     w.writerow([])
     w.writerow(["CLIENTE", "CUOTA", "CUOTA PENDIENTE", "ABONO HOY", "SALDO", "ESTADO"])
     for r in s["rows"]:
