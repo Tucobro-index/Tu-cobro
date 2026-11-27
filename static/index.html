@@ -49,7 +49,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--ac);box-shadow:0 0 0 
 .cl{padding:16px;margin-bottom:12px}.cl h3{font-size:1.02rem;font-weight:800}.cl small{color:var(--mut);line-height:1.5}
 .bdg{padding:5px 11px;border-radius:99px;font-size:.7rem;font-weight:800}
 .Pendiente{background:rgba(239,68,68,.15);color:#ef4444}.En.espera{background:rgba(245,158,11,.18);color:#d98a06}.Pagado{background:rgba(16,185,129,.17);color:#0d9f6e}
-.acts{display:flex;gap:8px;margin-top:12px}.sm{flex:1;padding:11px;border-radius:13px;border:1px solid var(--bd);background:var(--inp);color:var(--txt);font:700 .82rem Manrope;cursor:pointer}.sm.p{background:var(--ac);color:var(--on);border:0}.sm.w{color:#1fa855}
+.acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.sm{flex:1;min-width:70px;padding:11px;border-radius:13px;border:1px solid var(--bd);background:var(--inp);color:var(--txt);font:700 .8rem Manrope;cursor:pointer}.sm.p{background:var(--ac);color:var(--on);border:0}.sm.w{color:#1fa855;flex:0 0 auto;padding:11px 13px}.sm.del{color:#ef4444;border-color:rgba(239,68,68,.35);background:rgba(239,68,68,.08)}
 nav{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));width:min(448px,calc(100% - 28px));display:flex;padding:7px;gap:3px;z-index:5}
 nav button{flex:1;border:0;background:none;color:var(--mut);padding:9px 0;border-radius:18px;font:700 .66rem Manrope;cursor:pointer}nav button i{display:block;font-size:1.1rem;margin-bottom:3px}nav button.on{background:var(--ac);color:var(--on)}
 .sw{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:6px 0}.sw button{width:44px;height:44px;border-radius:50%;border:3px solid transparent;cursor:pointer}.sw button.on{border-color:var(--txt)}
@@ -93,24 +93,20 @@ nav button{transition:all .2s}nav button.on{box-shadow:0 6px 18px color-mix(in s
 .recaudo-box{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;margin-bottom:12px;border-radius:18px;background:color-mix(in srgb,var(--ac) 14%,var(--glass));border:1px solid color-mix(in srgb,var(--ac) 35%,transparent)}
 .recaudo-box small{color:var(--mut);font-weight:700;font-size:.76rem;display:block}
 .recaudo-box b{font-size:1.35rem;font-weight:800;color:var(--ac)}
-.quick-item{padding:12px;border-radius:16px;background:var(--inp);border:1px solid var(--bd);margin-bottom:10px}
-.quick-item.warn-item{border-color:#f59e0b;background:rgba(245,158,11,.08)}
-.quick-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;font-size:.9rem}
-.quick-tag{font-size:.7rem;font-weight:800;padding:3px 9px;border-radius:99px}
-.tag-ok{background:rgba(16,185,129,.18);color:#0d9f6e}
-.tag-dup{background:rgba(245,158,11,.22);color:#d98a06}
-.tag-err{background:rgba(239,68,68,.18);color:#ef4444}
-.rm-btn{background:none;border:0;color:#ef4444;cursor:pointer;font-size:.9rem;padding:4px}
+.icon-act{background:none;border:0;color:var(--mut);cursor:pointer;font-size:.9rem;padding:6px;border-radius:10px}
+.icon-act:hover{color:var(--txt);background:var(--inp)}
+.icon-act.danger:hover{color:#ef4444}
+.boleta-res{margin-top:12px;padding:14px;border-radius:16px;background:color-mix(in srgb,var(--ac) 12%,var(--inp));border:1px solid color-mix(in srgb,var(--ac) 30%,transparent)}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <script>
-const $=s=>document.querySelector(s),money=n=>'$'+Math.round(n||0),v=id=>document.getElementById(id)?.value.trim();
+const $=s=>document.querySelector(s),money=n=>'$'+Math.round(Number(n)||0),v=id=>document.getElementById(id)?.value.trim();
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 const today=()=>new Date().toLocaleDateString('en-CA');
-const st={token:localStorage.tc_token||'',user:null,view:'home',date:today(),d:null,search:'',quickText:'',quickParsed:[]};
+const st={token:localStorage.tc_token||'',user:null,view:'home',date:today(),d:null,search:'',repDesde:today(),repHasta:today(),boletasRep:null};
 const ACC={Esmeralda:['#10b981','#fff'],'Azul eléctrico':['#2f6bff','#fff'],Morado:['#8b5cf6','#fff'],Fucsia:['#d946ef','#fff'],Ámbar:['#f59e0b','#201500']};
 const css=k=>getComputedStyle(document.documentElement).getPropertyValue(k).trim();
 const S=o=>Swal.fire({background:css('--solid'),color:css('--txt'),confirmButtonColor:css('--ac'),cancelButtonText:'Cancelar',...o});
@@ -144,7 +140,7 @@ function notifModal(){
   let htmlList = `<div style="text-align:left;max-height:280px;overflow-y:auto;margin-top:10px">`;
   comp.forEach(c => {
     htmlList += `<div class="ln" style="align-items:center;padding:10px 0">
-      <div><b>${esc(c.cliente)}</b><br><small style="color:var(--ac)">Crédito pagado completamente (${money(c.total)})</small></div>
+      <div><b>${esc(c.cliente)}</b><br><small style="color:var(--ac)">Crédito pagado completamente ${money(c.total)}</small></div>
       <button onclick="deleteCredit('${c.id}')" style="background:#ef4444;color:#fff;border:0;padding:6px 12px;border-radius:10px;font-weight:bold;cursor:pointer"><i class="fa-solid fa-trash"></i></button>
     </div>`;
   });
@@ -178,168 +174,6 @@ function togglePass(){const i=$('#a3'),e=$('#eye-icon');if(i.type==='password'){
 const doLogin=()=>run(async()=>enter(await api('login','POST',{id:v('a1'),password:v('a3')})));
 function recover(){S({title:'Recuperar acceso',html:'<input id="r1" class="swal2-input" placeholder="Usuario"><input id="r2" class="swal2-input" placeholder="Código de seguridad" inputmode="numeric"><input id="r3" type="password" class="swal2-input" placeholder="Nueva contraseña (mín. 6)">',showCancelButton:true,confirmButtonText:'Cambiar clave',preConfirm:()=>api('recover','POST',{id:v('r1'),pin:v('r2'),password:v('r3')}).catch(e=>Swal.showValidationMessage(e.message))}).then(r=>r.isConfirmed&&toast('Contraseña actualizada'))}
 
-/* ---------- Cobro Rápido (Pegar mensajes de WhatsApp) ---------- */
-function stripWhatsAppMeta(line){
-  let s = String(line || '').trim();
-  s = s.replace(/^\[?\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4},?\s+\d{1,2}:\d{2}(?::\d{2})?\s*(?:a\.?\s*m\.?|p\.?\s*m\.?|am|pm)?\]?\s*[-–—:]?\s*/i, '');
-  s = s.replace(/^\[?\d{1,2}:\d{2}(?::\d{2})?\s*(?:a\.?\s*m\.?|p\.?\s*m\.?|am|pm)?,?\s*\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4}\]?\s*[-–—:]?\s*/i, '');
-  s = s.replace(/\b\d{1,2}[\/\-]\d{1,2}(?:[\/\-]\d{2,4})?\b/g, ' ');
-  s = s.replace(/\b\d{1,2}:\d{2}(?::\d{2})?\s*(?:a\.?\s*m\.?|p\.?\s*m\.?|am|pm)?\b/gi, ' ');
-  s = s.replace(/\b(hoy|ayer|antier|lunes|martes|miercoles|miércoles|jueves|viernes|sabado|sábado|domingo|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre|abono|pago|cobro|de|por|\$)\b/gi, ' ');
-  return s.replace(/\s+/g, ' ').trim();
-}
-
-function parseQuickLines(rawText){
-  const pool = st.d?.todos_creditos || st.d?.rows || [];
-  const lines = String(rawText || '').split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
-  const items = [];
-
-  for(const raw of lines){
-    const cleaned = stripWhatsAppMeta(raw);
-    if(!cleaned) continue;
-
-    const numMatch = cleaned.match(/(\d+(?:[.,]\d+)?)\s*$/);
-    const monto = numMatch ? Math.round(Number(numMatch[1].replace(/\./g, '').replace(',', '.'))) : 0;
-    let namePart = numMatch ? cleaned.slice(0, numMatch.index) : cleaned;
-    namePart = namePart.replace(/[-–—:|]+$/g, '').trim();
-
-    if(!namePart && !monto) continue;
-
-    const q = norm(namePart);
-    const matches = q ? pool.filter(c => norm(c.cliente).includes(q) || q.split(/\s+/).every(w => w.length > 1 && norm(c.cliente).includes(w))) : [];
-
-    let selectedId = '';
-    let status = 'err';
-    if(matches.length === 1 && monto > 0){
-      selectedId = matches[0].id;
-      status = 'ok';
-    } else if(matches.length > 1 && monto > 0){
-      status = 'dup';
-    } else if(matches.length === 1 && monto <= 0){
-      selectedId = matches[0].id;
-      status = 'err';
-    }
-
-    items.push({
-      uid: Math.random().toString(36).slice(2, 8),
-      raw,
-      namePart: namePart || 'Sin nombre',
-      monto: monto > 0 ? monto : '',
-      matches,
-      selectedId,
-      status
-    });
-  }
-  return items;
-}
-
-function refreshQuickPreview(){
-  st.quickText = $('#qtxt')?.value ?? st.quickText;
-  st.quickParsed = parseQuickLines(st.quickText);
-  const box = $('#qpreview');
-  if(box) box.innerHTML = renderQuickList();
-}
-
-function setQuickMatch(uid, cid){
-  const it = st.quickParsed.find(x=>x.uid===uid);
-  if(!it) return;
-  it.selectedId = cid;
-  it.status = (cid && Number(it.monto) > 0) ? 'ok' : (it.matches.length > 1 ? 'dup' : 'err');
-  const box = $('#qpreview');
-  if(box) box.innerHTML = renderQuickList();
-}
-
-function setQuickMonto(uid, val){
-  const it = st.quickParsed.find(x=>x.uid===uid);
-  if(!it) return;
-  it.monto = val ? Math.round(Number(val)) : '';
-  if(it.selectedId && Number(it.monto) > 0) it.status = 'ok';
-  else if(it.matches.length > 1) it.status = 'dup';
-  else it.status = 'err';
-}
-
-function removeQuickItem(uid){
-  st.quickParsed = st.quickParsed.filter(x=>x.uid!==uid);
-  const box = $('#qpreview');
-  if(box) box.innerHTML = renderQuickList();
-}
-
-function renderQuickList(){
-  const pool = st.d?.todos_creditos || st.d?.rows || [];
-  if(!st.quickParsed.length){
-    return `<div class="empty" style="padding:18px 8px"><small>Pega uno o varios mensajes arriba para detectar nombres y abonos.</small></div>`;
-  }
-  const totalDetectado = st.quickParsed.reduce((acc,x)=> acc + (x.status==='ok' ? Number(x.monto||0) : 0), 0);
-
-  return `
-    <div class="ln" style="margin-bottom:8px"><span>Abonos listos para aplicar</span><b style="color:var(--ac)">${money(totalDetectado)}</b></div>
-    ${st.quickParsed.map(it=>{
-      const opts = it.matches.length ? it.matches : pool;
-      const badge = it.status==='ok'
-        ? `<span class="quick-tag tag-ok">Listo</span>`
-        : it.status==='dup'
-          ? `<span class="quick-tag tag-dup">Elige cliente (${it.matches.length})</span>`
-          : `<span class="quick-tag tag-err">Revisar</span>`;
-      return `
-      <div class="quick-item ${it.status!=='ok'?'warn-item':''}">
-        <div class="quick-top">
-          <span>${esc(it.namePart)}</span>
-          <div class="row" style="gap:6px">${badge}<button type="button" class="rm-btn" onclick="removeQuickItem('${it.uid}')" aria-label="Quitar"><i class="fa-solid fa-xmark"></i></button></div>
-        </div>
-        <small style="color:var(--mut);display:block;margin:4px 0 8px">Original: ${esc(it.raw)}</small>
-        <div class="row" style="gap:8px">
-          <select onchange="setQuickMatch('${it.uid}',this.value)" style="padding:10px;border-radius:12px;font-size:.82rem">
-            <option value="">-- Seleccionar cliente --</option>
-            ${opts.map(c=>`<option value="${esc(c.id)}" ${it.selectedId===c.id?'selected':''}>${esc(c.cliente)} (Saldo ${money(c.saldo)})</option>`).join('')}
-          </select>
-          <input type="number" min="1" placeholder="Monto" value="${esc(it.monto)}" oninput="setQuickMonto('${it.uid}',this.value)" style="width:105px;padding:10px;border-radius:12px;font-size:.85rem">
-        </div>
-      </div>`;
-    }).join('')}
-  `;
-}
-
-function quickPayModal(){
-  st.quickText = '';
-  st.quickParsed = [];
-  S({
-    title: 'Cobro rápido por texto',
-    width: 440,
-    html: `
-      <div style="text-align:left">
-        <small style="color:var(--mut);display:block;margin-bottom:8px">Pega los mensajes de WhatsApp (se ignoran fechas y horas). Ej: <i>Maria 20</i> o <i>26/11/2026, 9:10 a. m. - Pedro 15000</i></small>
-        <textarea id="qtxt" placeholder="Maria 20&#10;Carlos 50&#10;Maria 10" oninput="refreshQuickPreview()"></textarea>
-        <div id="qpreview" style="margin-top:12px;max-height:280px;overflow-y:auto">${renderQuickList()}</div>
-      </div>
-    `,
-    showCancelButton: true,
-    confirmButtonText: 'Aplicar abonos',
-    preConfirm: () => {
-      refreshQuickPreview();
-      const pendingDup = st.quickParsed.filter(x=>x.status==='dup');
-      if(pendingDup.length){
-        Swal.showValidationMessage(`Hay ${pendingDup.length} coincidencia(s) repetida(s) (ej. "${pendingDup[0].namePart}"). Selecciona cuál cliente es en la lista.`);
-        return false;
-      }
-      const valid = st.quickParsed.filter(x=>x.selectedId && Number(x.monto) > 0);
-      if(!valid.length){
-        Swal.showValidationMessage('No se detectaron abonos válidos para registrar.');
-        return false;
-      }
-      return valid.map(x=>({ id: x.selectedId, monto: Number(x.monto) }));
-    }
-  }).then(async r=>{
-    if(!r.isConfirmed) return;
-    await run(async()=>{
-      const res = await api('credits/batch-pay','POST',{ fecha: st.date, items: r.value });
-      st.quickText = '';
-      st.quickParsed = [];
-      await load();
-      toast(`Se registraron ${res.applied || r.value.length} abono(s)`);
-    });
-  });
-}
-
 /* ---------- Pantallas ---------- */
 const head=t=>{
   const compCount = st.d?.completados?.length || 0;
@@ -362,7 +196,6 @@ function ruta(){
   return head('Ruta de cobro')+dateBar()+closedBanner()+`
   <div class="recaudo-box">
     <div><small>Recaudado hoy en la ruta</small><b>${money(d.recaudo)}</b></div>
-    <button class="sm p" style="flex:none;padding:10px 14px" onclick="quickPayModal()"><i class="fa-solid fa-bolt"></i> Cobro rápido</button>
   </div>
   <div class="search-wrap">
     <i class="fa-solid fa-magnifying-glass"></i>
@@ -371,32 +204,244 @@ function ruta(){
   </div>
   <div class="strip"><div><b style="color:#ef4444">${n('Pendiente')}</b>Pendientes</div><div><b style="color:#d98a06">${n('En espera')}</b>En espera</div><div><b style="color:#0d9f6e">${n('Pagado')}</b>Pagados</div></div>`+
   (filtered.length?filtered.map(c=>`
-<div class="glass cl" style="--sc:${EC[c.estado]}"><div class="row"><div class="ci">${esc((c.cliente[0]||'?').toUpperCase())}</div><div class="sp"><h3>${esc(c.cliente)}</h3><small>${c.cc?'CC '+esc(c.cc)+' · ':''}${esc(c.direccion)}<br>Cuota ${money(c.cuota)} · Faltan ${c.faltan} · Saldo ${money(c.saldo)}</small></div><span class="bdg ${c.estado.replace(' ','.')}">${c.estado}</span></div>
-${c.hoy?`<small style="display:block;margin-top:6px;color:var(--ac);font-weight:700">Abonado hoy ${money(c.hoy)}</small>`:''}
-<div class="pg"><i style="width:${c.total?Math.min(100,(c.total-c.saldo)/c.total*100):0}%"></i></div><div class="acts"><button class="sm p" onclick="abonar('${c.id}')"><i class="fa-solid fa-hand-holding-dollar"></i> Abonar</button><button class="sm" onclick="espera('${c.id}')"><i class="fa-regular fa-clock"></i> En espera</button><button class="sm w" onclick="wa('${c.id}')" aria-label="WhatsApp"><i class="fa-brands fa-whatsapp"></i></button></div></div>`).join(''):`<div class="glass card empty"><i class="fa-solid fa-magnifying-glass fa-2x"></i><p style="margin-top:10px">${q?`No se encontraron clientes con "${esc(st.search)}".`:'Aún no hay clientes en la ruta.<br>Registra tu primer crédito para empezar.'}</p></div>`)
+<div class="glass cl" style="--sc:${EC[c.estado]}">
+  <div class="row">
+    <div class="ci">${esc((c.cliente[0]||'?').toUpperCase())}</div>
+    <div class="sp">
+      <h3>${esc(c.cliente)}</h3>
+      <small>${c.cc?'CC '+esc(c.cc)+' · ':''}${esc(c.direccion)}<br>Cuota ${money(c.cuota)} · Faltan ${c.faltan} · Saldo ${money(c.saldo)}</small>
+    </div>
+    <button type="button" class="icon-act" onclick="editarCredito('${c.id}')" title="Editar crédito" aria-label="Editar crédito"><i class="fa-solid fa-pen"></i></button>
+    <span class="bdg ${c.estado.replace(' ','.')}">${c.estado}</span>
+  </div>
+  ${c.hoy_registrado?`<small style="display:block;margin-top:6px;color:var(--ac);font-weight:700">${c.hoy>0?'Abonado hoy '+money(c.hoy):'Registrado hoy con abono '+money(0)}</small>`:''}
+  <div class="pg"><i style="width:${c.total?Math.min(100,(c.total-c.saldo)/c.total*100):0}%"></i></div>
+  <div class="acts">
+    <button class="sm p" onclick="abonar('${c.id}')"><i class="fa-solid fa-hand-holding-dollar"></i> Abonar</button>
+    ${c.hoy_registrado?`<button class="sm del" onclick="eliminarAbonoHoy('${c.id}')"><i class="fa-solid fa-trash-can"></i> Eliminar abono</button>`:''}
+    <button class="sm" onclick="espera('${c.id}')"><i class="fa-regular fa-clock"></i> En espera</button>
+    <button class="sm w" onclick="wa('${c.id}')" aria-label="WhatsApp"><i class="fa-brands fa-whatsapp"></i></button>
+  </div>
+</div>`).join(''):`<div class="glass card empty"><i class="fa-solid fa-magnifying-glass fa-2x"></i><p style="margin-top:10px">${q?`No se encontraron clientes con "${esc(st.search)}".`:'Aún no hay clientes en la ruta.<br>Registra tu primer crédito para empezar.'}</p></div>`)
 }
 
 const row=id=>st.d.rows.find(r=>r.id===id);
-function abonar(id){const c=row(id);S({title:'Abono de '+c.cliente,text:'Cuota sugerida '+money(c.cuota),input:'number',inputValue:c.cuota,inputAttributes:{min:1},showCancelButton:true,confirmButtonText:'Registrar abono',inputValidator:x=>!(x>0)&&'Ingresa un monto mayor a 0'}).then(async r=>{if(!r.isConfirmed)return;await run(async()=>{const m=+r.value;await api(`credits/${id}/pay`,'POST',{monto:m,fecha:st.date});const saldo=c.saldo-m,snap={...c};await load();const q=await S({icon:'success',title:'Abono registrado',text:'¿Enviar comprobante por WhatsApp?',showCancelButton:true,confirmButtonText:'Enviar por WhatsApp',cancelButtonText:'Ahora no'});if(q.isConfirmed)wa(id,m,saldo,snap)})})}
+
+function abonar(id){
+  const c=row(id);
+  S({
+    title:'Abono de '+c.cliente,
+    text:'Cuota sugerida '+money(c.cuota)+' (puedes poner 0 si no pagó)',
+    input:'number',
+    inputValue:c.cuota,
+    inputAttributes:{min:0,step:1},
+    showCancelButton:true,
+    confirmButtonText:'Registrar abono',
+    inputValidator:x=>(x===''||Number(x)<0)&&'Ingresa un monto de 0 o mayor'
+  }).then(async r=>{
+    if(!r.isConfirmed)return;
+    await run(async()=>{
+      const m=Math.round(Number(r.value));
+      await api(`credits/${id}/pay`,'POST',{monto:m,fecha:st.date});
+      const saldo=c.saldo-m,snap={...c};
+      await load();
+      const q=await S({
+        icon:'success',
+        title:'Abono registrado',
+        text:'¿Enviar comprobante por WhatsApp?',
+        showCancelButton:true,
+        confirmButtonText:'Enviar por WhatsApp',
+        cancelButtonText:'Ahora no'
+      });
+      if(q.isConfirmed)wa(id,m,saldo,snap);
+    });
+  });
+}
+
+function eliminarAbonoHoy(id){
+  const c=row(id);
+  S({
+    title:'Eliminar abono de '+c.cliente,
+    text:`Se eliminará el abono registrado el ${st.date} para poder cargar uno nuevo.`,
+    icon:'warning',
+    showCancelButton:true,
+    confirmButtonText:'Sí, eliminar',
+    confirmButtonColor:'#ef4444'
+  }).then(async r=>{
+    if(!r.isConfirmed)return;
+    await run(async()=>{
+      await api(`credits/${id}/pay/delete`,'POST',{fecha:st.date});
+      await load();
+      toast('Abono eliminado');
+    });
+  });
+}
+
+function editarCredito(id){
+  const pool = st.d?.todos_creditos || st.d?.rows || [];
+  const c = pool.find(x=>x.id===id) || row(id);
+  if(!c) return;
+  const idx = pool.findIndex(x=>x.id===id);
+  const prevId = idx > 0 ? pool[idx-1].id : '';
+
+  S({
+    title: 'Editar crédito',
+    width: 430,
+    html: `
+      <div style="text-align:left">
+        <label style="margin-top:4px">Posición en la ruta</label>
+        <select id="ed_pos" class="swal2-select" style="width:100%;margin:0">
+          <option value="" ${prevId===''?'selected':''}>Al principio</option>
+          ${pool.filter(x=>x.id!==id).map(x=>`<option value="${esc(x.id)}" ${prevId===x.id?'selected':''}>Después de ${esc(x.cliente)}</option>`).join('')}
+        </select>
+        <label>Cédula (CC)</label>
+        <input id="ed_cc" class="swal2-input" style="width:100%;margin:0" inputmode="numeric" value="${esc(c.cc||'')}">
+        <label>Nombre completo</label>
+        <input id="ed_cli" class="swal2-input" style="width:100%;margin:0" value="${esc(c.cliente||'')}">
+        <label>Dirección / barrio</label>
+        <input id="ed_dir" class="swal2-input" style="width:100%;margin:0" value="${esc(c.direccion||'')}">
+        <label>Teléfono (WhatsApp)</label>
+        <input id="ed_tel" class="swal2-input" style="width:100%;margin:0" inputmode="tel" value="${esc(c.tel||'')}">
+        <label>Capital prestado</label>
+        <input id="ed_cap" type="number" class="swal2-input" style="width:100%;margin:0" value="${esc(c.capital||'')}">
+        <div class="grid" style="margin-top:6px">
+          <div><label>Interés %</label><input id="ed_int" type="number" class="swal2-input" style="width:100%;margin:0" value="${esc(c.interes ?? 20)}"></div>
+          <div><label>Cuotas días</label><input id="ed_dias" type="number" class="swal2-input" style="width:100%;margin:0" value="${esc(c.dias ?? 24)}"></div>
+        </div>
+      </div>
+    `,
+    showCancelButton: true,
+    confirmButtonText: 'Guardar cambios',
+    preConfirm: () => {
+      const cliente = v('ed_cli');
+      const capital = Number(v('ed_cap'));
+      const interes = Number(v('ed_int'));
+      const dias = parseInt(v('ed_dias'), 10);
+      if(!cliente) return Swal.showValidationMessage('Ingresa el nombre del cliente'), false;
+      if(!(capital > 0) || isNaN(interes) || interes < 0 || !(dias > 0)) return Swal.showValidationMessage('Revisa capital, interés y cuotas'), false;
+      return {
+        despues: v('ed_pos'),
+        cc: v('ed_cc'),
+        cliente,
+        direccion: v('ed_dir'),
+        tel: v('ed_tel'),
+        capital,
+        interes,
+        dias
+      };
+    }
+  }).then(async r=>{
+    if(!r.isConfirmed)return;
+    await run(async()=>{
+      await api(`credits/${id}/edit`,'POST',r.value);
+      await load();
+      toast('Crédito actualizado');
+    });
+  });
+}
+
 const espera=id=>run(async()=>{await api(`credits/${id}/wait`,'POST',{fecha:st.date});toast('Cliente en espera');load()});
-function wa(id,m,saldo,snap){const c=snap||row(id),t=c.tel.length===10?'57'+c.tel:c.tel;if(!t)return toast('Este cliente no tiene teléfono','warning');const msg=m?`${c.cliente.toUpperCase()}\n> ${st.date}\n> ABONO: ${money(m)}\n> SALDO: ${money(Math.max(saldo,0))}`:`${c.cliente.toUpperCase()}\n> ${st.date}\n> CUOTA DE HOY: ${money(c.cuota)}\n> SALDO: ${money(c.saldo)}`;window.open(`https://api.whatsapp.com/send?phone=${t}&text=${encodeURIComponent(msg)}`,'_blank')}
+function wa(id,m,saldo,snap){const c=snap||row(id),t=c.tel.length===10?'57'+c.tel:c.tel;if(!t)return toast('Este cliente no tiene teléfono','warning');const msg=m!==undefined?`${c.cliente.toUpperCase()}\n> ${st.date}\n> ABONO: ${money(m)}\n> SALDO: ${money(Math.max(saldo,0))}`:`${c.cliente.toUpperCase()}\n> ${st.date}\n> CUOTA DE HOY: ${money(c.cuota)}\n> SALDO: ${money(c.saldo)}`;window.open(`https://api.whatsapp.com/send?phone=${t}&text=${encodeURIComponent(msg)}`,'_blank')}
 function nuevo(){return head('Nuevo crédito')+closedBanner()+`<div class="glass card"><form onsubmit="event.preventDefault();guardar()">
 <label style="margin-top:0">Posición en la ruta</label><select id="n7"><option value="">Al principio</option>${st.d.rows.map(r=>`<option value="${esc(r.id)}">Después de ${esc(r.cliente)}</option>`).join('')}</select><label>Cédula (CC)</label><input id="n0" inputmode="numeric"><label>Nombre completo</label><input id="n1" required><label>Dirección / barrio</label><input id="n6"><label>Teléfono (WhatsApp)</label><input id="n2" inputmode="tel" placeholder="Ej: 3120000000">
-<label>Capital prestado</label><input id="n3" type="number" inputmode="decimal" required oninput="calc()"><div class="grid"><div><label>Interés (%)</label><input id="n4" type="number" value="20" oninput="calc()"></div><div><label>Cuotas (días)</label><input id="n5" type="number" value="24" oninput="calc()"></div></div>
+<label>Capital prestado</label><input id="n3" type="number" inputmode="decimal" required oninput="calc()"><div class="grid"><div><label>Interés %</label><input id="n4" type="number" value="20" oninput="calc()"></div><div><label>Cuotas días</label><input id="n5" type="number" value="24" oninput="calc()"></div></div>
 <label>Total a pagar</label><input id="c1" readonly value="$0"><label>Valor de la cuota diaria</label><input id="c2" readonly value="$0">
 <button class="btn"><i class="fa-solid fa-floppy-disk"></i>&nbsp; Guardar crédito</button></form></div>`}
 function calc(){const c=+v('n3')||0,i=+v('n4')||0,d=+v('n5')||1,t=c*(1+i/100);$('#c1').value=money(t);$('#c2').value=money(Math.ceil(t/d))}
 const guardar=()=>run(async()=>{await api('credits','POST',{despues:v('n7'),cc:v('n0'),cliente:v('n1'),direccion:v('n6'),tel:v('n2'),capital:v('n3'),interes:v('n4'),dias:v('n5'),fecha:st.date});toast('Crédito guardado en la ruta');st.view='ruta';load()});
-function caja(){const d=st.d,L=(a,b,x='')=>`<div class="ln"><span>${a}</span><b ${x}>${b}</b></div>`;return head('Arqueo de caja')+dateBar()+closedBanner()+`<div class="glass card">
-${L('Base inicial',money(d.base))}${L('Ingresos (recaudo del día)',money(d.recaudo))}${L('Entradas adicionales',money(d.extras_total))}${L('Créditos entregados',money(d.egresos))}${L('Gastos del día',money(d.gastos_total))}${L('Efectivo acumulado',money(d.caja),'style="color:var(--ac);font-size:1.25rem"')}</div>
-<div class="acts"><button class="sm" style="padding:14px" onclick="base()"><i class="fa-solid fa-vault"></i> Base</button><button class="sm" style="padding:14px" onclick="mov('extra')"><i class="fa-solid fa-circle-plus"></i> Entrada</button><button class="sm" style="padding:14px" onclick="mov('gasto')"><i class="fa-solid fa-receipt"></i> Gasto</button></div>
-${d.gastos.length||d.extras.length?`<div class="glass card" style="margin-top:12px">${d.extras.map(x=>`<div class="ln"><span><i class="fa-solid fa-arrow-down" style="color:var(--ac)"></i> ${esc(x.concepto)}</span><b>${money(x.monto)}</b></div>`).join('')}${d.gastos.map(g=>`<div class="ln"><span><i class="fa-solid fa-arrow-up" style="color:#ef4444"></i> ${esc(g.concepto)}</span><b>${money(g.monto)}</b></div>`).join('')}</div>`:''}
-<button class="btn ${d.abierta?'red':''}" onclick="cierre()"><i class="fa-solid ${d.abierta?'fa-lock':'fa-lock-open'}"></i>&nbsp; ${d.abierta?'Cerrar caja':'Abrir caja'}</button>`}
+
+function caja(){
+  const d=st.d;
+  const L=(a,b,x='')=>`<div class="ln"><span>${a}</span><b ${x}>${b}</b></div>`;
+  return head('Caja')+dateBar()+closedBanner()+`<div class="glass card">
+    ${L('Base',money(d.base))}
+    ${L('Créditos',money(d.creditos))}
+    ${L('Total Abonos Día anterior',money(d.abonos_dia_anterior))}
+    ${L('Ingresos',money(d.ingresos))}
+    ${L('Egresos',money(d.egresos))}
+    ${L('Acumulado',money(d.acumulado),'style="color:var(--ac);font-size:1.15rem"')}
+    ${L('Boletas',d.boletas)}
+    ${L('Total cartulinas activas',d.total_cartulinas_activas)}
+    ${L('Total abonadas',d.total_abonadas)}
+    ${L('Capital activo',money(d.capital_activo))}
+    ${L('Total cancelado',money(d.total_cancelado),'style="color:var(--ac);font-size:1.2rem"')}
+  </div>
+  <div class="acts">
+    <button class="sm" style="padding:14px" onclick="base()"><i class="fa-solid fa-vault"></i> Base</button>
+    <button class="sm" style="padding:14px" onclick="mov('extra')"><i class="fa-solid fa-circle-plus"></i> Entrada</button>
+    <button class="sm" style="padding:14px" onclick="mov('gasto')"><i class="fa-solid fa-receipt"></i> Gasto</button>
+  </div>
+  ${d.gastos.length||d.extras.length?`<div class="glass card" style="margin-top:12px">${d.extras.map(x=>`<div class="ln"><span><i class="fa-solid fa-arrow-down" style="color:var(--ac)"></i> ${esc(x.concepto)}</span><b>${money(x.monto)}</b></div>`).join('')}${d.gastos.map(g=>`<div class="ln"><span><i class="fa-solid fa-arrow-up" style="color:#ef4444"></i> ${esc(g.concepto)}</span><b>${money(g.monto)}</b></div>`).join('')}</div>`:''}
+  <button class="btn ${d.abierta?'red':''}" onclick="cierre()"><i class="fa-solid ${d.abierta?'fa-lock':'fa-lock-open'}"></i>&nbsp; ${d.abierta?'Cerrar caja':'Abrir caja'}</button>`
+}
+
 const base=()=>S({title:'Base inicial',input:'number',inputValue:st.d.base||'',showCancelButton:true,confirmButtonText:'Guardar'}).then(r=>r.isConfirmed&&run(async()=>{await api('cash','POST',{tipo:'base',fecha:st.date,monto:r.value||0});load()}));
-const mov=t=>S({title:t==='gasto'?'Nuevo gasto':'Entrada adicional',html:'<input id="g1" class="swal2-input" placeholder="Concepto'+(t==='gasto'?' (ej. gasolina)':'')+'"><input id="g2" type="number" class="swal2-input" placeholder="Valor">',showCancelButton:true,confirmButtonText:'Guardar',preConfirm:()=>({concepto:v('g1'),monto:v('g2')})}).then(r=>r.isConfirmed&&run(async()=>{await api('cash','POST',{tipo:t,fecha:st.date,...r.value});load()}));
+const mov=t=>S({title:t==='gasto'?'Nuevo gasto':'Entrada adicional',html:'<input id="g1" class="swal2-input" placeholder="Concepto'+(t==='gasto'?' ej. gasolina':'')+'"><input id="g2" type="number" class="swal2-input" placeholder="Valor">',showCancelButton:true,confirmButtonText:'Guardar',preConfirm:()=>({concepto:v('g1'),monto:v('g2')})}).then(r=>r.isConfirmed&&run(async()=>{await api('cash','POST',{tipo:t,fecha:st.date,...r.value});load()}));
 const cierre=()=>S({title:st.d.abierta?'¿Cerrar la caja de este día?':'¿Abrir la caja de nuevo?',text:st.d.abierta?'No podrás registrar abonos ni créditos hasta abrirla.':'',icon:'question',showCancelButton:true,confirmButtonText:'Sí, continuar'}).then(r=>r.isConfirmed&&run(async()=>{await api('cash','POST',{tipo:'cierre',fecha:st.date,abierta:!st.d.abierta});load()}));
-function activos(){const d=st.d;return head('Créditos activos')+`<div class="glass card">${d.activos.length?`<div class="tw"><table><thead><tr><th>Cliente</th><th>Total</th><th>Saldo</th></tr></thead><tbody>${d.activos.map(a=>`<tr><td>${esc(a.cliente)}</td><td>${money(a.total)}</td><td><b>${money(a.saldo)}</b></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No hay créditos activos.</div>'}<div class="ln" style="margin-top:8px"><span>Total cartera</span><b>${money(d.cartera)}</b></div></div>`}
-function reportes(){const d=st.d;return head('Reportes')+dateBar()+`<button class="btn" style="margin:0 0 12px" onclick="exportar()"><i class="fa-solid fa-file-csv"></i>&nbsp; Descargar reporte CSV / Excel</button><div class="glass card"><div style="font-weight:800;margin-bottom:6px">Historial de abonos</div>${d.historial.length?`<div class="tw"><table><thead><tr><th>Fecha</th><th>Cliente</th><th>Abono</th><th>Saldo</th></tr></thead><tbody>${d.historial.map(h=>`<tr><td>${h.fecha.slice(5)}</td><td>${esc(h.cliente)}</td><td>${money(h.monto)}</td><td>${money(h.saldo)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Todavía no hay abonos.</div>'}</div>`}
+
+function activos(){
+  const d=st.d;
+  return head('Créditos activos')+`<div class="glass card">${d.activos.length?`<div class="tw"><table><thead><tr><th>Cliente</th><th>Total</th><th>Saldo</th><th></th></tr></thead><tbody>${d.activos.map(a=>`<tr><td>${esc(a.cliente)}</td><td>${money(a.total)}</td><td><b>${money(a.saldo)}</b></td><td><button type="button" class="icon-act" onclick="editarCredito('${a.id}')" title="Editar" aria-label="Editar crédito"><i class="fa-solid fa-pen"></i></button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No hay créditos activos.</div>'}<div class="ln" style="margin-top:8px"><span>Total cartera</span><b>${money(d.cartera)}</b></div></div>`
+}
+
+function consultarBoletas(){
+  const desde = v('rep_desde') || st.repDesde;
+  const hasta = v('rep_hasta') || st.repHasta;
+  st.repDesde = desde;
+  st.repHasta = hasta;
+  run(async()=>{
+    const res = await api(`reports/boletas?desde=${encodeURIComponent(desde)}&hasta=${encodeURIComponent(hasta)}`);
+    st.boletasRep = res;
+    render();
+  });
+}
+
+function reportes(){
+  const d=st.d;
+  const br=st.boletasRep;
+  return head('Reportes')+dateBar()+`
+  <div class="glass card">
+    <div style="font-weight:800;margin-bottom:4px"><i class="fa-solid fa-ticket" style="color:var(--ac)"></i> Reporte de boletas por fecha</div>
+    <small style="color:var(--mut);display:block;margin-bottom:8px">Consulta cuántas boletas se registraron entre una fecha inicial y una final.</small>
+    <div class="grid">
+      <div><label style="margin-top:4px">Fecha inicial</label><input id="rep_desde" type="date" value="${esc(st.repDesde)}" onchange="st.repDesde=this.value"></div>
+      <div><label style="margin-top:4px">Fecha final</label><input id="rep_hasta" type="date" value="${esc(st.repHasta)}" onchange="st.repHasta=this.value"></div>
+    </div>
+    <button class="btn" style="margin-top:12px" onclick="consultarBoletas()"><i class="fa-solid fa-magnifying-glass"></i>&nbsp; Consultar boletas</button>
+    ${br ? `
+      <div class="boleta-res">
+        <div class="ln" style="padding:4px 0 8px"><span>Rango consultado</span><b>${esc(br.desde)} a ${esc(br.hasta)}</b></div>
+        <div class="ln" style="padding:8px 0 4px"><span>Total de boletas en el período</span><b style="color:var(--ac);font-size:1.3rem">${br.total_boletas}</b></div>
+        ${br.items && br.items.length ? `<div class="tw" style="margin-top:8px"><table><thead><tr><th>Fecha</th><th>Cliente</th><th>Abono</th></tr></thead><tbody>${br.items.map(it=>`<tr><td>${esc(it.fecha)}</td><td>${esc(it.cliente)}</td><td>${money(it.monto)}</td></tr>`).join('')}</tbody></table></div>` : `<small style="color:var(--mut);display:block;margin-top:6px">No hay boletas en este rango de fechas.</small>`}
+      </div>
+    ` : ''}
+  </div>
+  <button class="btn" style="margin:0 0 12px" onclick="exportar()"><i class="fa-solid fa-file-csv"></i>&nbsp; Descargar reporte CSV / Excel</button>
+  <div class="glass card">
+    <div style="font-weight:800;margin-bottom:6px">Historial de abonos</div>
+    ${d.historial.length?`<div class="tw"><table><thead><tr><th>Fecha</th><th>Cliente</th><th>Abono</th><th>Saldo</th><th></th></tr></thead><tbody>${d.historial.map(h=>`<tr><td>${h.fecha.slice(5)}</td><td>${esc(h.cliente)}</td><td>${money(h.monto)}</td><td>${money(h.saldo)}</td><td><button type="button" class="icon-act danger" onclick="eliminarAbonoHistorial('${h.cid}','${h.fecha}',${h.idx})" title="Eliminar abono" aria-label="Eliminar abono"><i class="fa-solid fa-trash"></i></button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Todavía no hay abonos.</div>'}
+  </div>`
+}
+
+function eliminarAbonoHistorial(cid, fecha, idx){
+  S({
+    title:'Eliminar abono',
+    text:`¿Eliminar el abono del ${fecha}?`,
+    icon:'warning',
+    showCancelButton:true,
+    confirmButtonText:'Eliminar',
+    confirmButtonColor:'#ef4444'
+  }).then(async r=>{
+    if(!r.isConfirmed)return;
+    await run(async()=>{
+      await api(`credits/${cid}/pay/delete`,'POST',{fecha,index:idx});
+      if(st.boletasRep) await consultarBoletas();
+      await load();
+      toast('Abono eliminado');
+    });
+  });
+}
+
 const exportar=()=>run(async()=>{const r=await fetch('/api/export?date='+st.date,{headers:{'X-Token':st.token}});if(!r.ok)throw new Error('No se pudo generar el reporte');const a=document.createElement('a');a.href=URL.createObjectURL(await r.blob());a.download=`TuCobro_${st.date}.xls`;a.click();toast('Reporte descargado')});
 function perfil(){const u=st.user;return head('Mi perfil')+`<div class="glass card" style="text-align:center"><label for="ph" style="cursor:pointer;margin:0">${avatar(u,'width:88px;height:88px;margin:0 auto 8px;font-size:2rem;border-radius:28px')}<span style="color:var(--ac);font-size:.85rem;font-weight:700"><i class="fa-solid fa-camera"></i> Cambiar foto</span></label><input id="ph" type="file" accept="image/*" hidden onchange="foto(this.files[0])">
 <label style="text-align:left">Nombre visible</label><input id="pn" value="${esc(nm(u))}" maxlength="40"><button class="btn" onclick="guardaNombre()">Guardar nombre</button></div>
