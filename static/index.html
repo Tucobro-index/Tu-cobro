@@ -37,8 +37,9 @@ body::before{width:340px;height:340px;top:-90px;right:-100px;opacity:.38}body::a
 .stat small{color:var(--mut);font-weight:600;font-size:.78rem}.stat b{display:block;font-size:1.3rem;font-weight:800;margin-top:4px}.stat i{color:var(--ac);margin-right:6px}
 .tile{padding:14px 4px;text-align:center;cursor:pointer;font-size:.74rem;font-weight:700;border-radius:20px}.tile i{display:block;font-size:1.35rem;color:var(--ac);margin-bottom:8px}
 label{display:block;font-size:.8rem;font-weight:700;color:var(--mut);margin:14px 0 6px}
-input,select{width:100%;padding:14px;border-radius:15px;border:1px solid var(--bd);background:var(--inp);color:var(--txt);font:inherit;outline:0}
-input:focus,select:focus{border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 25%,transparent)}input[readonly]{font-weight:800;color:var(--ac)}
+input,select,textarea{width:100%;padding:14px;border-radius:15px;border:1px solid var(--bd);background:var(--inp);color:var(--txt);font:inherit;outline:0}
+textarea{resize:vertical;min-height:120px;line-height:1.45}
+input:focus,select:focus,textarea:focus{border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 25%,transparent)}input[readonly]{font-weight:800;color:var(--ac)}
 .pass-box{position:relative;display:flex;align-items:center}
 .pass-box input{padding-right:45px}
 .pass-toggle{position:absolute;right:12px;background:none;border:0;color:var(--mut);cursor:pointer;font-size:1.1rem;padding:4px}
@@ -84,16 +85,32 @@ nav button{transition:all .2s}nav button.on{box-shadow:0 6px 18px color-mix(in s
 .rng.lit{background:linear-gradient(90deg,#000,var(--ac),#fff)}
 .rng::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;border:5px solid var(--ac);box-shadow:0 3px 10px rgba(0,0,0,.3);cursor:pointer}
 .rng::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;border:5px solid var(--ac);cursor:pointer}
+
+.search-wrap{position:relative;margin-bottom:12px}
+.search-wrap i{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--mut)}
+.search-wrap input{padding-left:40px;padding-right:38px}
+.search-clear{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--mut);cursor:pointer;font-size:.95rem;padding:6px}
+.recaudo-box{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;margin-bottom:12px;border-radius:18px;background:color-mix(in srgb,var(--ac) 14%,var(--glass));border:1px solid color-mix(in srgb,var(--ac) 35%,transparent)}
+.recaudo-box small{color:var(--mut);font-weight:700;font-size:.76rem;display:block}
+.recaudo-box b{font-size:1.35rem;font-weight:800;color:var(--ac)}
+.quick-item{padding:12px;border-radius:16px;background:var(--inp);border:1px solid var(--bd);margin-bottom:10px}
+.quick-item.warn-item{border-color:#f59e0b;background:rgba(245,158,11,.08)}
+.quick-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;font-size:.9rem}
+.quick-tag{font-size:.7rem;font-weight:800;padding:3px 9px;border-radius:99px}
+.tag-ok{background:rgba(16,185,129,.18);color:#0d9f6e}
+.tag-dup{background:rgba(245,158,11,.22);color:#d98a06}
+.tag-err{background:rgba(239,68,68,.18);color:#ef4444}
+.rm-btn{background:none;border:0;color:#ef4444;cursor:pointer;font-size:.9rem;padding:4px}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <script>
-// FORMATO DE MONEDA SIN DECIMALES NI PUNTOS DE MILES (EJ: $5000)
 const $=s=>document.querySelector(s),money=n=>'$'+Math.round(n||0),v=id=>document.getElementById(id)?.value.trim();
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 const today=()=>new Date().toLocaleDateString('en-CA');
-const st={token:localStorage.tc_token||'',user:null,view:'home',date:today(),d:null};
+const st={token:localStorage.tc_token||'',user:null,view:'home',date:today(),d:null,search:'',quickText:'',quickParsed:[]};
 const ACC={Esmeralda:['#10b981','#fff'],'Azul eléctrico':['#2f6bff','#fff'],Morado:['#8b5cf6','#fff'],Fucsia:['#d946ef','#fff'],Ámbar:['#f59e0b','#201500']};
 const css=k=>getComputedStyle(document.documentElement).getPropertyValue(k).trim();
 const S=o=>Swal.fire({background:css('--solid'),color:css('--txt'),confirmButtonColor:css('--ac'),cancelButtonText:'Cancelar',...o});
@@ -119,13 +136,11 @@ function setCustom(){const h=+$('#hue').value,l=+$('#lit').value;localStorage.tc
 function countUp(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const e=$('.hero b[data-v]');if(!e)return;const T=+e.dataset.v,t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/800);e.textContent=money(T*(1-Math.pow(1-k,3)));k<1&&requestAnimationFrame(f)})(t0)}
 const EC={'Pendiente':'#ef4444','En espera':'#f59e0b','Pagado':'#10b981'};
 
-/* ---------- Sistema de Notificación y Eliminación de Créditos Completados ---------- */
 function notifModal(){
   const comp = st.d?.completados || [];
   if(!comp.length){
     return S({title:'Notificaciones', html:'<p style="color:var(--mut);margin:15px 0">No tienes créditos completados por eliminar.</p>', showConfirmButton:true, confirmButtonText:'Entendido'});
   }
-  
   let htmlList = `<div style="text-align:left;max-height:280px;overflow-y:auto;margin-top:10px">`;
   comp.forEach(c => {
     htmlList += `<div class="ln" style="align-items:center;padding:10px 0">
@@ -134,7 +149,6 @@ function notifModal(){
     </div>`;
   });
   htmlList += `</div>`;
-  
   S({title:'Créditos Completados', html: htmlList, showConfirmButton:false, showCloseButton:true});
 }
 
@@ -164,6 +178,168 @@ function togglePass(){const i=$('#a3'),e=$('#eye-icon');if(i.type==='password'){
 const doLogin=()=>run(async()=>enter(await api('login','POST',{id:v('a1'),password:v('a3')})));
 function recover(){S({title:'Recuperar acceso',html:'<input id="r1" class="swal2-input" placeholder="Usuario"><input id="r2" class="swal2-input" placeholder="Código de seguridad" inputmode="numeric"><input id="r3" type="password" class="swal2-input" placeholder="Nueva contraseña (mín. 6)">',showCancelButton:true,confirmButtonText:'Cambiar clave',preConfirm:()=>api('recover','POST',{id:v('r1'),pin:v('r2'),password:v('r3')}).catch(e=>Swal.showValidationMessage(e.message))}).then(r=>r.isConfirmed&&toast('Contraseña actualizada'))}
 
+/* ---------- Cobro Rápido (Pegar mensajes de WhatsApp) ---------- */
+function stripWhatsAppMeta(line){
+  let s = String(line || '').trim();
+  s = s.replace(/^\[?\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4},?\s+\d{1,2}:\d{2}(?::\d{2})?\s*(?:a\.?\s*m\.?|p\.?\s*m\.?|am|pm)?\]?\s*[-–—:]?\s*/i, '');
+  s = s.replace(/^\[?\d{1,2}:\d{2}(?::\d{2})?\s*(?:a\.?\s*m\.?|p\.?\s*m\.?|am|pm)?,?\s*\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4}\]?\s*[-–—:]?\s*/i, '');
+  s = s.replace(/\b\d{1,2}[\/\-]\d{1,2}(?:[\/\-]\d{2,4})?\b/g, ' ');
+  s = s.replace(/\b\d{1,2}:\d{2}(?::\d{2})?\s*(?:a\.?\s*m\.?|p\.?\s*m\.?|am|pm)?\b/gi, ' ');
+  s = s.replace(/\b(hoy|ayer|antier|lunes|martes|miercoles|miércoles|jueves|viernes|sabado|sábado|domingo|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre|abono|pago|cobro|de|por|\$)\b/gi, ' ');
+  return s.replace(/\s+/g, ' ').trim();
+}
+
+function parseQuickLines(rawText){
+  const pool = st.d?.todos_creditos || st.d?.rows || [];
+  const lines = String(rawText || '').split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+  const items = [];
+
+  for(const raw of lines){
+    const cleaned = stripWhatsAppMeta(raw);
+    if(!cleaned) continue;
+
+    const numMatch = cleaned.match(/(\d+(?:[.,]\d+)?)\s*$/);
+    const monto = numMatch ? Math.round(Number(numMatch[1].replace(/\./g, '').replace(',', '.'))) : 0;
+    let namePart = numMatch ? cleaned.slice(0, numMatch.index) : cleaned;
+    namePart = namePart.replace(/[-–—:|]+$/g, '').trim();
+
+    if(!namePart && !monto) continue;
+
+    const q = norm(namePart);
+    const matches = q ? pool.filter(c => norm(c.cliente).includes(q) || q.split(/\s+/).every(w => w.length > 1 && norm(c.cliente).includes(w))) : [];
+
+    let selectedId = '';
+    let status = 'err';
+    if(matches.length === 1 && monto > 0){
+      selectedId = matches[0].id;
+      status = 'ok';
+    } else if(matches.length > 1 && monto > 0){
+      status = 'dup';
+    } else if(matches.length === 1 && monto <= 0){
+      selectedId = matches[0].id;
+      status = 'err';
+    }
+
+    items.push({
+      uid: Math.random().toString(36).slice(2, 8),
+      raw,
+      namePart: namePart || 'Sin nombre',
+      monto: monto > 0 ? monto : '',
+      matches,
+      selectedId,
+      status
+    });
+  }
+  return items;
+}
+
+function refreshQuickPreview(){
+  st.quickText = $('#qtxt')?.value ?? st.quickText;
+  st.quickParsed = parseQuickLines(st.quickText);
+  const box = $('#qpreview');
+  if(box) box.innerHTML = renderQuickList();
+}
+
+function setQuickMatch(uid, cid){
+  const it = st.quickParsed.find(x=>x.uid===uid);
+  if(!it) return;
+  it.selectedId = cid;
+  it.status = (cid && Number(it.monto) > 0) ? 'ok' : (it.matches.length > 1 ? 'dup' : 'err');
+  const box = $('#qpreview');
+  if(box) box.innerHTML = renderQuickList();
+}
+
+function setQuickMonto(uid, val){
+  const it = st.quickParsed.find(x=>x.uid===uid);
+  if(!it) return;
+  it.monto = val ? Math.round(Number(val)) : '';
+  if(it.selectedId && Number(it.monto) > 0) it.status = 'ok';
+  else if(it.matches.length > 1) it.status = 'dup';
+  else it.status = 'err';
+}
+
+function removeQuickItem(uid){
+  st.quickParsed = st.quickParsed.filter(x=>x.uid!==uid);
+  const box = $('#qpreview');
+  if(box) box.innerHTML = renderQuickList();
+}
+
+function renderQuickList(){
+  const pool = st.d?.todos_creditos || st.d?.rows || [];
+  if(!st.quickParsed.length){
+    return `<div class="empty" style="padding:18px 8px"><small>Pega uno o varios mensajes arriba para detectar nombres y abonos.</small></div>`;
+  }
+  const totalDetectado = st.quickParsed.reduce((acc,x)=> acc + (x.status==='ok' ? Number(x.monto||0) : 0), 0);
+
+  return `
+    <div class="ln" style="margin-bottom:8px"><span>Abonos listos para aplicar</span><b style="color:var(--ac)">${money(totalDetectado)}</b></div>
+    ${st.quickParsed.map(it=>{
+      const opts = it.matches.length ? it.matches : pool;
+      const badge = it.status==='ok'
+        ? `<span class="quick-tag tag-ok">Listo</span>`
+        : it.status==='dup'
+          ? `<span class="quick-tag tag-dup">Elige cliente (${it.matches.length})</span>`
+          : `<span class="quick-tag tag-err">Revisar</span>`;
+      return `
+      <div class="quick-item ${it.status!=='ok'?'warn-item':''}">
+        <div class="quick-top">
+          <span>${esc(it.namePart)}</span>
+          <div class="row" style="gap:6px">${badge}<button type="button" class="rm-btn" onclick="removeQuickItem('${it.uid}')" aria-label="Quitar"><i class="fa-solid fa-xmark"></i></button></div>
+        </div>
+        <small style="color:var(--mut);display:block;margin:4px 0 8px">Original: ${esc(it.raw)}</small>
+        <div class="row" style="gap:8px">
+          <select onchange="setQuickMatch('${it.uid}',this.value)" style="padding:10px;border-radius:12px;font-size:.82rem">
+            <option value="">-- Seleccionar cliente --</option>
+            ${opts.map(c=>`<option value="${esc(c.id)}" ${it.selectedId===c.id?'selected':''}>${esc(c.cliente)} (Saldo ${money(c.saldo)})</option>`).join('')}
+          </select>
+          <input type="number" min="1" placeholder="Monto" value="${esc(it.monto)}" oninput="setQuickMonto('${it.uid}',this.value)" style="width:105px;padding:10px;border-radius:12px;font-size:.85rem">
+        </div>
+      </div>`;
+    }).join('')}
+  `;
+}
+
+function quickPayModal(){
+  st.quickText = '';
+  st.quickParsed = [];
+  S({
+    title: 'Cobro rápido por texto',
+    width: 440,
+    html: `
+      <div style="text-align:left">
+        <small style="color:var(--mut);display:block;margin-bottom:8px">Pega los mensajes de WhatsApp (se ignoran fechas y horas). Ej: <i>Maria 20</i> o <i>26/11/2026, 9:10 a. m. - Pedro 15000</i></small>
+        <textarea id="qtxt" placeholder="Maria 20&#10;Carlos 50&#10;Maria 10" oninput="refreshQuickPreview()"></textarea>
+        <div id="qpreview" style="margin-top:12px;max-height:280px;overflow-y:auto">${renderQuickList()}</div>
+      </div>
+    `,
+    showCancelButton: true,
+    confirmButtonText: 'Aplicar abonos',
+    preConfirm: () => {
+      refreshQuickPreview();
+      const pendingDup = st.quickParsed.filter(x=>x.status==='dup');
+      if(pendingDup.length){
+        Swal.showValidationMessage(`Hay ${pendingDup.length} coincidencia(s) repetida(s) (ej. "${pendingDup[0].namePart}"). Selecciona cuál cliente es en la lista.`);
+        return false;
+      }
+      const valid = st.quickParsed.filter(x=>x.selectedId && Number(x.monto) > 0);
+      if(!valid.length){
+        Swal.showValidationMessage('No se detectaron abonos válidos para registrar.');
+        return false;
+      }
+      return valid.map(x=>({ id: x.selectedId, monto: Number(x.monto) }));
+    }
+  }).then(async r=>{
+    if(!r.isConfirmed) return;
+    await run(async()=>{
+      const res = await api('credits/batch-pay','POST',{ fecha: st.date, items: r.value });
+      st.quickText = '';
+      st.quickParsed = [];
+      await load();
+      toast(`Se registraron ${res.applied || r.value.length} abono(s)`);
+    });
+  });
+}
+
 /* ---------- Pantallas ---------- */
 const head=t=>{
   const compCount = st.d?.completados?.length || 0;
@@ -171,15 +347,35 @@ const head=t=>{
 };
 const dateBar=()=>`<input type="date" value="${st.date}" onchange="st.date=this.value||today();load()" style="margin-bottom:12px" aria-label="Fecha">`;
 const closedBanner=()=>st.d.abierta?'':'<div class="warn"><i class="fa-solid fa-lock"></i> La caja de este día está cerrada. Ábrela para registrar movimientos.</div>';
+
 function home(){const d=st.d,t=d.rows.length,p=d.rows.filter(r=>r.estado==='Pagado').length,pe=d.rows.filter(r=>r.estado==='Pendiente').length;return head('Hola, '+esc(nm(st.user)))+dateBar()+`
 <div class="glass card hero"><div class="row"><small class="sp">Recaudo del día</small><span class="pill">${d.abierta?'Caja abierta':'Caja cerrada'}</span></div><div class="row" style="margin-top:8px"><div class="sp"><b data-v="${d.recaudo}">${money(d.recaudo)}</b><small>${p} de ${t} clientes al día</small></div><div class="ring" style="--p:${t?Math.round(p/t*100):0}"><i>${t?Math.round(p/t*100):0}%</i></div></div></div>
 <div class="grid"><div class="glass card stat"><span class="chip"><i class="fa-solid fa-wallet"></i></span><small>Cartera activa</small><b>${money(d.cartera)}</b></div><div class="glass card stat"><span class="chip"><i class="fa-solid fa-money-bill-wave"></i></span><small>Efectivo en caja</small><b>${money(d.caja)}</b></div></div>
 <div class="glass card stat"><span class="chip" style="background:rgba(239,68,68,.14);color:#ef4444"><i class="fa-solid fa-hourglass-half"></i></span><small>Pendientes hoy</small><b style="color:#ef4444">${pe}</b></div>
 <div class="g4">${[['ruta','fa-route','Ruta'],['nuevo','fa-circle-plus','Crédito'],['activos','fa-list-check','Activos'],['reportes','fa-chart-pie','Reportes']].map(x=>`<div class="glass tile" onclick="go('${x[0]}')"><i class="fa-solid ${x[1]}"></i>${x[2]}</div>`).join('')}</div>`}
-function ruta(){const d=st.d,n=e=>d.rows.filter(r=>r.estado===e).length;return head('Ruta de cobro')+dateBar()+closedBanner()+`<div class="strip"><div><b style="color:#ef4444">${n('Pendiente')}</b>Pendientes</div><div><b style="color:#d98a06">${n('En espera')}</b>En espera</div><div><b style="color:#0d9f6e">${n('Pagado')}</b>Pagados</div></div>`+(d.rows.length?d.rows.map(c=>`
+
+function ruta(){
+  const d=st.d,n=e=>d.rows.filter(r=>r.estado===e).length;
+  const q=norm(st.search);
+  const filtered = q ? d.rows.filter(r => norm(r.cliente).includes(q) || norm(r.cc||'').includes(q) || norm(r.direccion||'').includes(q)) : d.rows;
+
+  return head('Ruta de cobro')+dateBar()+closedBanner()+`
+  <div class="recaudo-box">
+    <div><small>Recaudado hoy en la ruta</small><b>${money(d.recaudo)}</b></div>
+    <button class="sm p" style="flex:none;padding:10px 14px" onclick="quickPayModal()"><i class="fa-solid fa-bolt"></i> Cobro rápido</button>
+  </div>
+  <div class="search-wrap">
+    <i class="fa-solid fa-magnifying-glass"></i>
+    <input id="searchRuta" type="search" placeholder="Buscar cliente por nombre..." value="${esc(st.search)}" oninput="st.search=this.value;render()">
+    ${st.search?`<button type="button" class="search-clear" onclick="st.search='';render()" aria-label="Limpiar búsqueda"><i class="fa-solid fa-xmark"></i></button>`:''}
+  </div>
+  <div class="strip"><div><b style="color:#ef4444">${n('Pendiente')}</b>Pendientes</div><div><b style="color:#d98a06">${n('En espera')}</b>En espera</div><div><b style="color:#0d9f6e">${n('Pagado')}</b>Pagados</div></div>`+
+  (filtered.length?filtered.map(c=>`
 <div class="glass cl" style="--sc:${EC[c.estado]}"><div class="row"><div class="ci">${esc((c.cliente[0]||'?').toUpperCase())}</div><div class="sp"><h3>${esc(c.cliente)}</h3><small>${c.cc?'CC '+esc(c.cc)+' · ':''}${esc(c.direccion)}<br>Cuota ${money(c.cuota)} · Faltan ${c.faltan} · Saldo ${money(c.saldo)}</small></div><span class="bdg ${c.estado.replace(' ','.')}">${c.estado}</span></div>
 ${c.hoy?`<small style="display:block;margin-top:6px;color:var(--ac);font-weight:700">Abonado hoy ${money(c.hoy)}</small>`:''}
-<div class="pg"><i style="width:${c.total?Math.min(100,(c.total-c.saldo)/c.total*100):0}%"></i></div><div class="acts"><button class="sm p" onclick="abonar('${c.id}')"><i class="fa-solid fa-hand-holding-dollar"></i> Abonar</button><button class="sm" onclick="espera('${c.id}')"><i class="fa-regular fa-clock"></i> En espera</button><button class="sm w" onclick="wa('${c.id}')" aria-label="WhatsApp"><i class="fa-brands fa-whatsapp"></i></button></div></div>`).join(''):'<div class="glass card empty"><i class="fa-solid fa-route fa-2x"></i><p style="margin-top:10px">Aún no hay clientes en la ruta.<br>Registra tu primer crédito para empezar.</p></div>')}
+<div class="pg"><i style="width:${c.total?Math.min(100,(c.total-c.saldo)/c.total*100):0}%"></i></div><div class="acts"><button class="sm p" onclick="abonar('${c.id}')"><i class="fa-solid fa-hand-holding-dollar"></i> Abonar</button><button class="sm" onclick="espera('${c.id}')"><i class="fa-regular fa-clock"></i> En espera</button><button class="sm w" onclick="wa('${c.id}')" aria-label="WhatsApp"><i class="fa-brands fa-whatsapp"></i></button></div></div>`).join(''):`<div class="glass card empty"><i class="fa-solid fa-magnifying-glass fa-2x"></i><p style="margin-top:10px">${q?`No se encontraron clientes con "${esc(st.search)}".`:'Aún no hay clientes en la ruta.<br>Registra tu primer crédito para empezar.'}</p></div>`)
+}
+
 const row=id=>st.d.rows.find(r=>r.id===id);
 function abonar(id){const c=row(id);S({title:'Abono de '+c.cliente,text:'Cuota sugerida '+money(c.cuota),input:'number',inputValue:c.cuota,inputAttributes:{min:1},showCancelButton:true,confirmButtonText:'Registrar abono',inputValidator:x=>!(x>0)&&'Ingresa un monto mayor a 0'}).then(async r=>{if(!r.isConfirmed)return;await run(async()=>{const m=+r.value;await api(`credits/${id}/pay`,'POST',{monto:m,fecha:st.date});const saldo=c.saldo-m,snap={...c};await load();const q=await S({icon:'success',title:'Abono registrado',text:'¿Enviar comprobante por WhatsApp?',showCancelButton:true,confirmButtonText:'Enviar por WhatsApp',cancelButtonText:'Ahora no'});if(q.isConfirmed)wa(id,m,saldo,snap)})})}
 const espera=id=>run(async()=>{await api(`credits/${id}/wait`,'POST',{fecha:st.date});toast('Cliente en espera');load()});
@@ -209,8 +405,26 @@ function foto(f){if(!f)return;const r=new FileReader();r.onload=()=>{const i=new
 const guardaNombre=()=>run(async()=>{st.user=(await api('profile','PUT',{nombre:v('pn')})).user;render();toast('Nombre actualizado')});
 const go=x=>{st.view=x;render();scrollTo(0,0)};
 const NAV=[['home','fa-house','Inicio'],['ruta','fa-route','Ruta'],['nuevo','fa-circle-plus','Crédito'],['caja','fa-vault','Caja'],['reportes','fa-chart-pie','Reportes']];
-function render(){const a=$('#app');if(!st.user){a.innerHTML=authView();return}if(!st.d){a.innerHTML='<div class="empty" style="margin-top:40vh"><i class="fa-solid fa-circle-notch fa-spin fa-2x"></i></div>';return}
-a.innerHTML=({home,ruta,nuevo,caja,activos,reportes,perfil})[st.view]()+`<nav class="glass">${NAV.map(n=>`<button class="${st.view===n[0]?'on':''}" onclick="go('${n[0]}')"><i class="fa-solid ${n[1]}"></i>${n[2]}</button>`).join('')}</nav>`;if(st.view==='home'&&!st.shown){st.shown=1;countUp()}}
+function render(){
+  const a=$('#app');
+  if(!st.user){a.innerHTML=authView();return}
+  if(!st.d){a.innerHTML='<div class="empty" style="margin-top:40vh"><i class="fa-solid fa-circle-notch fa-spin fa-2x"></i></div>';return}
+  const activeEl = document.activeElement;
+  const activeId = activeEl?.id;
+  const selStart = activeEl?.selectionStart;
+  const selEnd = activeEl?.selectionEnd;
+
+  a.innerHTML=({home,ruta,nuevo,caja,activos,reportes,perfil})[st.view]()+`<nav class="glass">${NAV.map(n=>`<button class="${st.view===n[0]?'on':''}" onclick="go('${n[0]}')"><i class="fa-solid ${n[1]}"></i>${n[2]}</button>`).join('')}</nav>`;
+
+  if(activeId && document.getElementById(activeId)){
+    const el = document.getElementById(activeId);
+    el.focus();
+    if(typeof selStart === 'number' && typeof el.setSelectionRange === 'function'){
+      try{ el.setSelectionRange(selStart, selEnd); }catch(_){}
+    }
+  }
+  if(st.view==='home'&&!st.shown){st.shown=1;countUp()}
+}
 theme();render();
 if(st.token)api('me').then(j=>{st.user=j.user;return load()}).catch(()=>endSession());
 </script>
