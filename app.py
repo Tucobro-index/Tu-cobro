@@ -5,7 +5,7 @@ from flask import Flask, jsonify, request, Response
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 DB_FILE = os.path.join(BASE, "data.json")
-TTL = 30 * 86400          # duración de la sesión
+TTL = 30 * 86400
 LOCK = threading.RLock()
 app = Flask(__name__, static_folder="static", static_url_path="/static")
 app.config["MAX_CONTENT_LENGTH"] = 1_000_000
@@ -34,7 +34,7 @@ def err(msg, code=400): return jsonify(error=msg), code
 def okdate(s): return bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}", s or ""))
 def digits(s): return "".join(c for c in str(s) if c.isdigit())
 
-def public(u): 
+def public(u):
     return {
         "id": u.get("id", ""),
         "usuario": u.get("usuario", ""),
@@ -73,37 +73,22 @@ def index(): return app.send_static_file("index.html")
 def admin_panel():
     if request.method == "POST":
         ADMIN_SECRET = "sebastian2026"
-        
         if request.form.get("admin_key") != ADMIN_SECRET:
             return "<h3>❌ Clave de administrador incorrecta. <a href='/admin'>Volver</a></h3>", 403
-        
         uname = request.form.get("usuario", "").strip()
         pwd = request.form.get("password", "").strip()
         pin = request.form.get("pin", "").strip()
-        
         if not uname or not pwd or not pin:
             return "<h3>❌ Todos los campos son obligatorios. <a href='/admin'>Volver</a></h3>", 400
-            
         if find(uname):
             return f"<h3>❌ El usuario '{uname}' ya existe en el sistema. <a href='/admin'>Volver</a></h3>", 400
-            
         uid = uuid.uuid4().hex[:10]
         db["users"][uid] = {
-            "id": uid,
-            "usuario": uname,
-            "nombre": uname,
-            "password": pwd,
-            "pin": pin,
-            "foto": "",
-            "credits": [],
-            "gastos": [],
-            "extras": [],
-            "bases": {},
-            "cierres": {}
+            "id": uid, "usuario": uname, "nombre": uname, "password": pwd, "pin": pin,
+            "foto": "", "credits": [], "gastos": [], "extras": [], "bases": {}, "cierres": {}
         }
         save()
         return f"<h3>✅ ¡Cliente '{uname}' creado con éxito! <a href='/'>Ir al inicio de sesión</a></h3>"
-        
     return '''<!DOCTYPE html>
 <html lang="es">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin - Tu Cobro</title>
@@ -173,7 +158,7 @@ def profile():
 def closed(u, f): return bool(u["cierres"].get(f))
 
 def summary(u, d):
-    rows, activos, hist, completados, rec, cartera = [], [], [], [], 0, 0
+    rows, todos_creditos, activos, hist, completados, rec, cartera = [], [], [], [], [], 0, 0
     for c in u["credits"]:
         pagado = sum(a["monto"] for a in c["abonos"])
         saldo, bal = max(round(c["total"] - pagado), 0), c["total"]
@@ -182,21 +167,24 @@ def summary(u, d):
         for a in c["abonos"]:
             bal -= a["monto"]
             hist.append(dict(fecha=a["fecha"], cliente=c["cliente"], monto=int(a["monto"]), saldo=int(max(round(bal), 0))))
-        if saldo > 0: 
+        if saldo > 0:
             activos.append(dict(cliente=c["cliente"], total=int(c["total"]), saldo=int(saldo)))
         else:
             completados.append(dict(id=c["id"], cliente=c["cliente"], total=int(c["total"])))
-            
+
+        todos_creditos.append(dict(id=c["id"], cliente=c["cliente"], saldo=int(saldo), cuota=int(c["cuota"])))
+
         if saldo > 0 or hoy > 0:
             est = "Pagado" if hoy >= c["cuota"] or saldo <= 0 else ("En espera" if c.get("espera") == d else "Pendiente")
-            rows.append({**{k: c.get(k, "") for k in ("id", "cliente", "cc", "direccion", "tel")}, 
+            rows.append({**{k: c.get(k, "") for k in ("id", "cliente", "cc", "direccion", "tel")},
                          "total": int(c["total"]), "cuota": int(c["cuota"]), "saldo": int(saldo), "hoy": int(hoy), "estado": est,
                          "faltan": int(math.ceil(saldo / c["cuota"]) if saldo else 0)})
     egresos = sum(c["capital"] for c in u["credits"] if c["fecha"] == d)
     gastos, extras = [g for g in u["gastos"] if g["fecha"] == d], [x for x in u["extras"] if x["fecha"] == d]
     gt, et, base = sum(g["monto"] for g in gastos), sum(x["monto"] for x in extras), u["bases"].get(d, 0)
     hist.sort(key=lambda h: h["fecha"], reverse=True)
-    return dict(rows=rows, activos=activos, completados=completados, historial=hist[:80], recaudo=int(rec), cartera=int(cartera), base=int(base), egresos=int(egresos),
+    return dict(rows=rows, todos_creditos=todos_creditos, activos=activos, completados=completados, historial=hist[:80],
+                recaudo=int(rec), cartera=int(cartera), base=int(base), egresos=int(egresos),
                 gastos=gastos, gastos_total=int(gt), extras=extras, extras_total=int(et), abierta=not closed(u, d),
                 caja=int(base + rec + et - egresos - gt))
 
@@ -243,6 +231,34 @@ def pay(cid):
     c["abonos"].append(dict(fecha=d["fecha"], monto=int(m))); c.pop("espera", None)
     save()
     return jsonify(ok=True)
+
+@app.post("/api/credits/batch-pay")
+def batch_pay():
+    d = request.json or {}
+    fecha = d.get("fecha")
+    u, e = guard(fecha)
+    if e: return e
+    items = d.get("items") or []
+    if not isinstance(items, list) or not items:
+        return err("No hay abonos para aplicar")
+    by_id = {c["id"]: c for c in u["credits"]}
+    applied = 0
+    for it in items:
+        cid = str(it.get("id", "")).strip()
+        c = by_id.get(cid)
+        if not c: continue
+        try:
+            m = float(it.get("monto", 0))
+            assert 0 < m < 1e10
+        except Exception:
+            continue
+        c["abonos"].append(dict(fecha=fecha, monto=int(round(m))))
+        c.pop("espera", None)
+        applied += 1
+    if not applied:
+        return err("No se pudo registrar ningún abono válido")
+    save()
+    return jsonify(ok=True, applied=applied)
 
 @app.post("/api/credits/<cid>/wait")
 def wait(cid):
@@ -294,7 +310,6 @@ def export():
     if not okdate(d): return err("Fecha inválida")
     s, out = summary(u, d), io.StringIO()
     w = csv.writer(out, delimiter=';')
-    
     w.writerow(["Tu Cobro", d])
     w.writerow([])
     w.writerow(["Base inicial", int(s["base"])])
@@ -305,20 +320,11 @@ def export():
     w.writerow(["Efectivo en caja", int(s["caja"])])
     w.writerow(["Cartera activa", int(s["cartera"])])
     w.writerow([])
-    
     w.writerow(["CLIENTE", "CUOTA", "CUOTA PENDIENTE", "ABONO HOY", "SALDO", "ESTADO"])
     for r in s["rows"]:
         pago_hoy = int(r["hoy"])
         estado_txt = "PAGADO" if pago_hoy > 0 else "PENDIENTE"
-        w.writerow([
-            safe(r["cliente"]), 
-            int(r["cuota"]), 
-            int(r["faltan"]), 
-            pago_hoy, 
-            int(r["saldo"]), 
-            estado_txt
-        ])
-        
+        w.writerow([safe(r["cliente"]), int(r["cuota"]), int(r["faltan"]), pago_hoy, int(r["saldo"]), estado_txt])
     return Response("\ufeff" + out.getvalue(), mimetype="text/csv", headers={"Content-Disposition": f"attachment; filename=tu-cobro-{d}.csv"})
 
 if __name__ == "__main__":
