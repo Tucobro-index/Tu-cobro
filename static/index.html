@@ -97,6 +97,24 @@ nav button{transition:all .2s}nav button.on{box-shadow:0 6px 18px color-mix(in s
 .icon-act:hover{color:var(--txt);background:var(--inp)}
 .icon-act.danger:hover{color:#ef4444}
 .boleta-res{margin-top:12px;padding:14px;border-radius:16px;background:color-mix(in srgb,var(--ac) 12%,var(--inp));border:1px solid color-mix(in srgb,var(--ac) 30%,transparent)}
+
+/* ---------- Perfil: secciones con insignia de color, como en la referencia ---------- */
+.sec-head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.sec-head b{font-size:1rem}
+.sec-badge{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--ac) 18%,transparent);color:var(--ac);flex:none}
+.sec-badge.blue{background:rgba(59,130,246,.18);color:#3b82f6}
+.sec-badge.orange{background:rgba(245,158,11,.18);color:#d98a06}
+.sec-badge.purple{background:rgba(139,92,246,.18);color:#8b5cf6}
+.theme-pill{display:flex;gap:10px;margin:0 0 4px}
+.theme-pill button{flex:1;padding:13px;border-radius:14px;border:1px solid var(--bd);background:var(--inp);color:var(--txt);font:700 .88rem Manrope;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+.theme-pill button.on{background:var(--ac);color:var(--on);border-color:transparent}
+.idbox{display:flex;align-items:center;gap:12px;padding:13px 16px;border-radius:16px;background:color-mix(in srgb,var(--ac) 10%,var(--inp));border:1px solid color-mix(in srgb,var(--ac) 25%,transparent);margin:14px 0}
+.idbox small{display:block;color:var(--mut);font-weight:700;font-size:.66rem;letter-spacing:.04em}
+.idbox b{font-family:monospace;font-size:1rem;letter-spacing:.03em}
+.idbox button{margin-left:auto;background:none;border:0;color:var(--ac);cursor:pointer;font-size:1rem;padding:6px}
+
+/* ---------- Transición suave entre pantallas ---------- */
+::view-transition-old(root),::view-transition-new(root){animation-duration:.22s;animation-timing-function:ease}
 </style>
 </head>
 <body>
@@ -113,6 +131,7 @@ const S=o=>Swal.fire({background:css('--solid'),color:css('--txt'),confirmButton
 const toast=(t,icon='success')=>S({toast:true,position:'top',icon,title:t,showConfirmButton:false,timer:2200});
 function theme(){const t=localStorage.tc_theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'),a=localStorage.tc_custom?[localStorage.tc_custom,onFor(localStorage.tc_custom)]:(ACC[localStorage.tc_acc]||ACC.Esmeralda),r=document.documentElement;r.dataset.theme=t;r.style.setProperty('--ac',a[0]);r.style.setProperty('--on',a[1])}
 const toggleTheme=()=>{localStorage.tc_theme=document.documentElement.dataset.theme==='dark'?'light':'dark';theme();render()};
+function setTheme(t){localStorage.tc_theme=t;theme();render()}
 const swatches=()=>Object.entries(ACC).map(([n,c])=>`<button title="${n}" aria-label="${n}" style="background:${c[0]}" class="${!localStorage.tc_custom&&(localStorage.tc_acc||'Esmeralda')===n?'on':''}" onclick="setAcc('${n}')"></button>`).join('');
 const pickColor=()=>S({title:'Color de la app',html:`<div class="sw">${swatches()}</div>${colorBar()}`,showConfirmButton:false,showCloseButton:true});
 const setAcc=n=>{localStorage.removeItem('tc_custom');localStorage.tc_acc=n;theme();Swal.close();render()};
@@ -124,6 +143,7 @@ const logout=()=>run(async()=>{await api('logout','POST');endSession()});
 async function load(){try{st.d=await api('data?date='+st.date);render()}catch(e){if(st.user)S({icon:'error',title:'Sin conexión',text:e.message})}}
 const nm=u=>u.nombre||u.usuario,avatar=(u,x='')=>u.foto?`<img class="av" style="${x}" src="${esc(u.foto)}" alt="" onclick="go('perfil')">`:`<div class="av" style="${x}" onclick="go('perfil')">${esc(nm(u)[0]).toUpperCase()}</div>`;
 const fdate=d=>new Date(d+'T12:00').toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'long'});
+const copyId=()=>{const id=st.user?.id||'';if(navigator.clipboard?.writeText){navigator.clipboard.writeText(id).then(()=>toast('ID copiado')).catch(()=>{})}};
 
 const hex2=(h,s,l)=>{s/=100;l/=100;const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)));return '#'+[f(0),f(8),f(4)].map(x=>Math.round(x*255).toString(16).padStart(2,'0')).join('')};
 const onFor=h=>{const [r,g,b]=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(c=>c<=.03928?c/12.92:((c+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b>.4?'#1a1200':'#fff'};
@@ -443,14 +463,46 @@ function eliminarAbonoHistorial(cid, fecha, idx){
 }
 
 const exportar=()=>run(async()=>{const r=await fetch('/api/export?date='+st.date,{headers:{'X-Token':st.token}});if(!r.ok)throw new Error('No se pudo generar el reporte');const a=document.createElement('a');a.href=URL.createObjectURL(await r.blob());a.download=`TuCobro_${st.date}.xls`;a.click();toast('Reporte descargado')});
-function perfil(){const u=st.user;return head('Mi perfil')+`<div class="glass card" style="text-align:center"><label for="ph" style="cursor:pointer;margin:0">${avatar(u,'width:88px;height:88px;margin:0 auto 8px;font-size:2rem;border-radius:28px')}<span style="color:var(--ac);font-size:.85rem;font-weight:700"><i class="fa-solid fa-camera"></i> Cambiar foto</span></label><input id="ph" type="file" accept="image/*" hidden onchange="foto(this.files[0])">
-<label style="text-align:left">Nombre visible</label><input id="pn" value="${esc(nm(u))}" maxlength="40"><button class="btn" onclick="guardaNombre()">Guardar nombre</button></div>
-<div class="glass card"><label style="margin-top:0;text-align:center">Color de la app</label><div class="sw">${swatches()}</div>${colorBar()}</div><button class="btn alt" onclick="logout()"><i class="fa-solid fa-right-from-bracket"></i>&nbsp; Cerrar sesión</button>`}
+
+/* ---------- Perfil: rediseñado con secciones con insignia, igual a la referencia ---------- */
+function perfil(){
+  const u=st.user, t=document.documentElement.dataset.theme;
+  return head('Mi perfil')+
+  `<div class="glass card" style="text-align:center">
+    ${avatar(u,'width:88px;height:88px;margin:0 auto 8px;font-size:2rem;border-radius:28px')}
+    <label for="ph" style="cursor:pointer;display:block;margin-top:2px"><span style="color:var(--ac);font-size:.85rem;font-weight:700"><i class="fa-solid fa-camera"></i> Cambiar foto</span></label>
+    <input id="ph" type="file" accept="image/*" hidden onchange="foto(this.files[0])">
+    <div class="idbox"><div><small>ID DE CUENTA</small><b>${esc((u.id||'').slice(0,10).toUpperCase())}</b></div><button type="button" onclick="copyId()" aria-label="Copiar ID"><i class="fa-regular fa-copy"></i></button></div>
+    <label style="text-align:left">Nombre visible</label><input id="pn" value="${esc(nm(u))}" maxlength="40">
+    <button class="btn" onclick="guardaNombre()">Guardar cambios</button>
+  </div>
+  <div class="glass card">
+    <div class="sec-head"><span class="sec-badge blue"><i class="fa-solid fa-palette"></i></span><b>Apariencia</b></div>
+    <label style="margin-top:0">Tema</label>
+    <div class="theme-pill">
+      <button type="button" class="${t!=='dark'?'on':''}" onclick="setTheme('light')"><i class="fa-solid fa-sun"></i> Claro</button>
+      <button type="button" class="${t==='dark'?'on':''}" onclick="setTheme('dark')"><i class="fa-solid fa-moon"></i> Oscuro</button>
+    </div>
+    <label>Color de la página</label>
+    <div class="sw">${swatches()}</div>
+    ${colorBar()}
+  </div>
+  <button class="btn alt" onclick="logout()"><i class="fa-solid fa-right-from-bracket"></i>&nbsp; Cerrar sesión</button>`;
+}
 function foto(f){if(!f)return;const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=c.height=256;const s=Math.min(i.width,i.height);c.getContext('2d').drawImage(i,(i.width-s)/2,(i.height-s)/2,s,s,0,0,256,256);run(async()=>{st.user=(await api('profile','PUT',{foto:c.toDataURL('image/jpeg',.82)})).user;render();toast('Foto actualizada')})};i.src=r.result};r.readAsDataURL(f)}
 const guardaNombre=()=>run(async()=>{st.user=(await api('profile','PUT',{nombre:v('pn')})).user;render();toast('Nombre actualizado')});
 const go=x=>{st.view=x;render();scrollTo(0,0)};
 const NAV=[['home','fa-house','Inicio'],['ruta','fa-route','Ruta'],['nuevo','fa-circle-plus','Crédito'],['caja','fa-vault','Caja'],['reportes','fa-chart-pie','Reportes']];
+
+/* ---------- render(): navegación con transición suave cuando el navegador la soporta ---------- */
 function render(){
+  if(document.startViewTransition && !matchMedia('(prefers-reduced-motion:reduce)').matches){
+    document.startViewTransition(()=>_render());
+  }else{
+    _render();
+  }
+}
+function _render(){
   const a=$('#app');
   if(!st.user){a.innerHTML=authView();return}
   if(!st.d){a.innerHTML='<div class="empty" style="margin-top:40vh"><i class="fa-solid fa-circle-notch fa-spin fa-2x"></i></div>';return}
@@ -460,8 +512,7 @@ function render(){
   const selEnd = activeEl?.selectionEnd;
 
   a.innerHTML=({home,ruta,nuevo,caja,activos,reportes,perfil})[st.view]()+`<nav class="glass">${NAV.map(n=>`<button class="${st.view===n[0]?'on':''}" onclick="go('${n[0]}')"><i class="fa-solid ${n[1]}"></i>${n[2]}</button>`).join('')}</nav>`;
-
-  if(activeId && document.getElementById(activeId)){
+ if(activeId && document.getElementById(activeId)){
     const el = document.getElementById(activeId);
     el.focus();
     if(typeof selStart === 'number' && typeof el.setSelectionRange === 'function'){
