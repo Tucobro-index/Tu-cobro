@@ -2,26 +2,58 @@
 import csv, io, json, math, os, re, secrets, shutil, threading, time, uuid
 from datetime import datetime, timedelta
 from flask import Flask, jsonify, request, Response
+from werkzeug.security import generate_password_hash as gen, check_password_hash as chk
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 DB_FILE = os.path.join(BASE, "data.json")
 TTL = 30 * 86400
 LOCK = threading.RLock()
+FAILS = {}  # intentos fallidos (login, admin, recuperar): clave -> (n, último)
 app = Flask(__name__, static_folder="static", static_url_path="/static")
 app.config["MAX_CONTENT_LENGTH"] = 1_000_000
 db = json.load(open(DB_FILE, encoding="utf-8")) if os.path.exists(DB_FILE) else {"users": {}}
 db.setdefault("sessions", {})
+DB_MTIME = os.path.getmtime(DB_FILE) if os.path.exists(DB_FILE) else 0
+
+# La clave para crear usuarios en /admin se define por fuera del código (variable
+# de entorno ADMIN_KEY). Si no la configuras, usa una de ejemplo e insegura y te lo
+# avisa en la consola del servidor para que la cambies antes de publicar la página.
+ADMIN_KEY = os.getenv("ADMIN_KEY", "cambia-esta-clave-ya")
+if ADMIN_KEY == "cambia-esta-clave-ya":
+    print("ADVERTENCIA: ADMIN_KEY no está configurada: usando una clave de ejemplo insegura.\n"
+          "Define la variable de entorno ADMIN_KEY antes de usar /admin con clientes reales.")
 
 def save():
+    global DB_MTIME
     tmp = DB_FILE + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f: json.dump(db, f, ensure_ascii=False)
     os.replace(tmp, DB_FILE)
+    DB_MTIME = os.path.getmtime(DB_FILE)
     bd = os.path.join(BASE, "backups"); os.makedirs(bd, exist_ok=True)
     shutil.copy(DB_FILE, os.path.join(bd, f"data-{datetime.now():%Y%m%d}.json"))
     for old in sorted(os.listdir(bd))[:-14]: os.remove(os.path.join(bd, old))
 
+def refrescar_db():
+    # Si el servidor corre con más de un proceso (p. ej. varios workers de gunicorn),
+    # cada uno tiene su propia copia en memoria. Eso hace que un usuario creado por un
+    # proceso parezca "no guardado" si la siguiente petición la atiende otro proceso.
+    # Por eso, antes de cada petición revisamos si el archivo cambió en disco y, si
+    # fue así, recargamos la copia en memoria de este proceso.
+    global DB_MTIME
+    try:
+        m = os.path.getmtime(DB_FILE)
+    except FileNotFoundError:
+        return
+    if m > DB_MTIME:
+        with LOCK:
+            nuevo = json.load(open(DB_FILE, encoding="utf-8"))
+            db.clear(); db.update(nuevo); db.setdefault("sessions", {})
+            DB_MTIME = m
+
 @app.before_request
-def _lock(): LOCK.acquire()
+def _lock():
+    LOCK.acquire()
+    refrescar_db()
 @app.teardown_request
 def _unlock(e): LOCK.release()
 @app.after_request
@@ -33,6 +65,18 @@ def headers(r):
 def err(msg, code=400): return jsonify(error=msg), code
 def okdate(s): return bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}", s or ""))
 def digits(s): return "".join(c for c in str(s) if c.isdigit())
+
+def throttled(key):
+    n, t = FAILS.get(key, (0, 0))
+    return n >= 5 and time.time() - t < 600
+def failed(key): FAILS[key] = (FAILS.get(key, (0, 0))[0] + 1, time.time())
+
+def es_hash(v): return isinstance(v, str) and (v.startswith("pbkdf2:") or v.startswith("scrypt:"))
+def verificar_clave(guardado, intento):
+    """Funciona tanto con claves ya cifradas como con las que quedaron en texto plano
+    de una versión anterior, para no dejar a nadie bloqueado al actualizar el código."""
+    if es_hash(guardado): return chk(guardado, intento)
+    return guardado == intento  # texto plano heredado
 
 def public(u):
     return {
@@ -68,68 +112,111 @@ def find(key):
 @app.get("/")
 def index(): return app.send_static_file("index.html")
 
-# ---------- Panel de Administración Privado para Crear Usuarios ----------
+# ---------- Panel de administración para crear usuarios ----------
+ADMIN_SHELL_CSS = """
+<style>
+:root{--ac:#10b981;--on:#fff;--bg:#0a110f;--txt:#e9f3ef;--mut:#92a69e;--glass:rgba(24,36,32,.55);--bd:rgba(255,255,255,.09);--solid:#16221e;--sh:0 12px 32px rgba(0,0,0,.45);--inp:rgba(255,255,255,.06)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{font-family:Manrope,system-ui,sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+body::before,body::after{content:"";position:fixed;border-radius:50%;filter:blur(90px);z-index:-1;background:var(--ac)}
+body::before{width:300px;height:300px;top:-80px;right:-90px;opacity:.3}body::after{width:260px;height:260px;bottom:40px;left:-100px;opacity:.18}
+.glass{background:var(--glass);border:1px solid var(--bd);box-shadow:var(--sh);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4)}
+.card{width:100%;max-width:380px;border-radius:24px;padding:28px}
+.brand{text-align:center;margin-bottom:18px}
+.av{width:60px;height:60px;border-radius:20px;background:linear-gradient(140deg,var(--ac),color-mix(in srgb,var(--ac) 60%,#000));display:grid;place-items:center;color:#fff;font-size:1.5rem;margin:0 auto 10px}
+.brand h1{font-size:1.3rem;font-weight:800}.brand p{color:var(--mut);font-size:.82rem;margin-top:4px}
+label{display:block;font-size:.76rem;font-weight:700;color:var(--mut);margin:14px 0 6px;text-transform:uppercase;letter-spacing:.03em}
+input{width:100%;padding:13px 14px;border-radius:14px;border:1px solid var(--bd);background:var(--inp);color:var(--txt);font:inherit;outline:0}
+input:focus{border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 25%,transparent)}
+.pass-box{position:relative}.pass-box input{padding-right:42px}
+.pass-toggle{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--mut);cursor:pointer;font-size:1rem}
+.btn{width:100%;padding:14px;border:0;border-radius:15px;background:var(--ac);color:#fff;font:800 .92rem Manrope;cursor:pointer;margin-top:18px}
+.link{display:block;text-align:center;color:var(--ac);font:700 .82rem Manrope;margin-top:14px;text-decoration:none}
+.msg{padding:12px 14px;border-radius:14px;font-weight:700;font-size:.85rem;margin-bottom:14px}
+.msg.ok{background:rgba(16,185,129,.16);color:#10b981}
+.msg.err{background:rgba(239,68,68,.16);color:#ef4444}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+"""
+
+def admin_page(mensaje=None, ok=False):
+    msg_html = ""
+    if mensaje:
+        msg_html = '<div class="msg ' + ("ok" if ok else "err") + '">' + mensaje + "</div>"
+    return ("""<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Administrador . Tu Cobro</title>"""
+        + ADMIN_SHELL_CSS +
+        """</head><body><div class="glass card">
+<div class="brand"><div class="av"><i class="fa-solid fa-user-shield"></i></div><h1>Panel de administrador</h1><p>Crea el acceso de un nuevo cliente</p></div>"""
+        + msg_html +
+        """<form method="POST">
+<label>Clave maestra</label>
+<div class="pass-box"><input name="admin_key" id="ak" type="password" required autocomplete="off"><button type="button" class="pass-toggle" onclick="const i=document.getElementById('ak');i.type=i.type==='password'?'text':'password'"><i class="fa-solid fa-eye"></i></button></div>
+<label>Usuario</label><input name="usuario" required minlength="3" autocomplete="off">
+<label>Contraseña</label><input name="password" type="password" required minlength="6" autocomplete="new-password">
+<label>Código de seguridad (PIN)</label><input name="pin" required minlength="4" inputmode="numeric" autocomplete="off">
+<label>Nombre visible (opcional)</label><input name="nombre" maxlength="40" autocomplete="off">
+<button class="btn" type="submit">Crear usuario</button>
+</form><a class="link" href="/">Volver al inicio</a></div></body></html>""")
+
 @app.route("/admin", methods=["GET", "POST"])
 def admin_panel():
     if request.method == "POST":
-        ADMIN_SECRET = "sebastian2026"
-        if request.form.get("admin_key") != ADMIN_SECRET:
-            return "<h3>❌ Clave de administrador incorrecta. <a href='/admin'>Volver</a></h3>", 403
+        key = f"admin:{request.remote_addr}"
+        if throttled(key):
+            return admin_page("Demasiados intentos. Espera 10 minutos e inténtalo de nuevo.", ok=False), 429
+        if request.form.get("admin_key") != ADMIN_KEY:
+            failed(key)
+            return admin_page("Clave de administrador incorrecta.", ok=False), 403
+        FAILS.pop(key, None)
         uname = request.form.get("usuario", "").strip()
         pwd = request.form.get("password", "").strip()
         pin = request.form.get("pin", "").strip()
-        if not uname or not pwd or not pin:
-            return "<h3>❌ Todos los campos son obligatorios. <a href='/admin'>Volver</a></h3>", 400
+        nombre = request.form.get("nombre", "").strip()[:40]
+        if len(uname) < 3 or len(pwd) < 6 or len(pin) < 4:
+            return admin_page("Usuario (mín. 3), contraseña (mín. 6) y PIN (mín. 4) son obligatorios.", ok=False), 400
         if find(uname):
-            return f"<h3>❌ El usuario '{uname}' ya existe en el sistema. <a href='/admin'>Volver</a></h3>", 400
+            return admin_page(f"El usuario '{uname}' ya existe en el sistema.", ok=False), 400
         uid = uuid.uuid4().hex[:10]
         db["users"][uid] = {
-            "id": uid, "usuario": uname, "nombre": uname, "password": pwd, "pin": pin,
+            "id": uid, "usuario": uname, "nombre": nombre or uname,
+            "password": gen(pwd), "pin": gen(pin),
             "foto": "", "credits": [], "gastos": [], "extras": [], "bases": {}, "cierres": {}
         }
         save()
-        return f"<h3>✅ ¡Cliente '{uname}' creado con éxito! <a href='/'>Ir al inicio de sesión</a></h3>"
-    return '''<!DOCTYPE html>
-<html lang="es">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin - Tu Cobro</title>
-<style>body{font-family:sans-serif;background:#0a110f;color:#fff;display:grid;place-items:center;height:100vh;margin:0}
-form{background:#16221e;padding:24px;border-radius:16px;width:320px;box-shadow:0 10px 30px rgba(0,0,0,.5);display:flex;flex-direction:column;gap:12px}
-input,button{padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);color:#fff;font-size:1rem;outline:0}
-input:focus{border-color:#10b981}
-button{background:#10b981;cursor:pointer;font-weight:bold;border:0;margin-top:6px}
-h3{margin:0 0 10px;text-align:center;color:#10b981}
-a{color:#10b981;text-decoration:none;font-size:.9rem;text-align:center}
-</style>
-</head>
-<body>
-<form method="POST">
-  <h3>Crear Nuevo Cliente</h3>
-  <input name="admin_key" type="password" placeholder="Clave maestra de admin" required>
-  <input name="usuario" placeholder="Usuario del cliente" required>
-  <input name="password" type="password" placeholder="Contraseña" required>
-  <input name="pin" placeholder="PIN de seguridad (4 dígitos)" required>
-  <button type="submit">Guardar Cuenta</button>
-  <a href="/">Volver al inicio</a>
-</form>
-</body>
-</html>'''
+        return admin_page(f"Cliente '{uname}' creado con éxito. Ya puede iniciar sesión.", ok=True)
+    return admin_page()
 
 # ---------- Autenticación ----------
 @app.post("/api/login")
 def login():
     d = request.json or {}
+    key = f"login:{request.remote_addr}:{str(d.get('id', '')).lower()}"
+    if throttled(key): return err("Demasiados intentos. Espera 10 minutos e inténtalo de nuevo", 429)
     u = find(d.get("id"))
-    if not u or u.get("password") != str(d.get("password", "")):
+    intento_pass = str(d.get("password", ""))
+    if not u or not verificar_clave(u.get("password", ""), intento_pass):
+        failed(key)
         return err("Usuario o contraseña incorrectos", 401)
+    FAILS.pop(key, None)
+    if not es_hash(u.get("password", "")):  # migración silenciosa de claves antiguas en texto plano
+        u["password"] = gen(intento_pass)
+        save()
     return session(u)
 
 @app.post("/api/recover")
 def recover():
     d = request.json or {}
+    key = f"rec:{request.remote_addr}:{str(d.get('id', '')).lower()}"
+    if throttled(key): return err("Demasiados intentos. Espera 10 minutos", 429)
     u = find(d.get("id"))
-    if not u or str(u.get("pin", "")) != str(d.get("pin", "")) or len(d.get("password", "")) < 6:
+    if not u or not verificar_clave(u.get("pin", ""), str(d.get("pin", ""))) or len(d.get("password", "")) < 6:
+        failed(key)
         return err("Usuario o código incorrecto, o contraseña menor a 6 caracteres", 401)
-    u["password"] = str(d.get("password"))
+    FAILS.pop(key, None)
+    u["password"] = gen(str(d.get("password")))
+    if not es_hash(u.get("pin", "")): u["pin"] = gen(str(d.get("pin")))
     for k in [k for k, v in db["sessions"].items() if v["uid"] == u["id"]]: del db["sessions"][k]
     save()
     return jsonify(ok=True)
