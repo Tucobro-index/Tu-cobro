@@ -474,6 +474,17 @@ def pay(cid):
     save()
     return jsonify(ok=True)
 
+@app.get("/api/credits/<cid>/abonos")
+def credit_abonos(cid):
+    u = me()
+    if not u: return err("Sesión expirada", 401)
+    c = next((c for c in u["credits"] if c["id"] == cid), None)
+    if not c: return err("Crédito no encontrado", 404)
+    abonos = c.get("abonos", [])
+    items = [{"idx": i, "fecha": a.get("fecha", ""), "monto": int(a.get("monto", 0))} for i, a in enumerate(abonos)]
+    items.sort(key=lambda x: x["fecha"], reverse=True)
+    return jsonify(cliente=c["cliente"], total=int(c["total"]), items=items)
+
 @app.post("/api/credits/<cid>/pay/delete")
 def delete_pay(cid):
     u = me()
