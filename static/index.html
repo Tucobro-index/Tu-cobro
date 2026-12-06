@@ -231,6 +231,7 @@ function ruta(){
       <h3>${esc(c.cliente)}</h3>
       <small>${c.cc?'CC '+esc(c.cc)+' · ':''}${esc(c.direccion)}<br>Cuota ${money(c.cuota)} · Faltan ${c.faltan} · Saldo ${money(c.saldo)}</small>
     </div>
+    <button type="button" class="icon-act" onclick="historialCliente('${c.id}')" title="Historial de abonos" aria-label="Historial de abonos"><i class="fa-solid fa-clock-rotate-left"></i></button>
     <button type="button" class="icon-act" onclick="editarCredito('${c.id}')" title="Editar crédito" aria-label="Editar crédito"><i class="fa-solid fa-pen"></i></button>
     <span class="bdg ${c.estado.replace(' ','.')}">${c.estado}</span>
   </div>
@@ -360,6 +361,29 @@ function editarCredito(id){
   });
 }
 
+function historialCliente(id){
+  run(async()=>{
+    const r=await api(`credits/${id}/abonos`);
+    const filas=r.items.length?r.items.map(it=>`
+      <div class="row" style="padding:9px 0;border-bottom:1px solid var(--ln)">
+        <span class="sp">${esc(it.fecha)}</span>
+        <b>${money(it.monto)}</b>
+        <button type="button" class="icon-act danger" onclick="eliminarAbonoDesdeHistorial('${id}',${it.idx})" title="Eliminar abono" aria-label="Eliminar abono"><i class="fa-solid fa-trash"></i></button>
+      </div>`).join(''):'<div class="empty">Este cliente todavía no tiene abonos.</div>';
+    S({title:'Historial de '+r.cliente,html:`<div style="text-align:left;max-height:55vh;overflow:auto">${filas}</div>`,showConfirmButton:false,showCloseButton:true});
+  });
+}
+function eliminarAbonoDesdeHistorial(id,idx){
+  S({title:'Eliminar abono',text:'¿Eliminar este abono del historial?',icon:'warning',showCancelButton:true,confirmButtonText:'Eliminar',confirmButtonColor:'#ef4444'}).then(async r=>{
+    if(!r.isConfirmed)return;
+    await run(async()=>{
+      await api(`credits/${id}/pay/delete`,'POST',{index:idx});
+      await load();
+      historialCliente(id);
+      toast('Abono eliminado');
+    });
+  });
+}
 const espera=id=>run(async()=>{await api(`credits/${id}/wait`,'POST',{fecha:st.date});toast('Cliente en espera');load()});
 function wa(id,m,saldo,snap){const c=snap||row(id),t=c.tel.length===10?'57'+c.tel:c.tel;if(!t)return toast('Este cliente no tiene teléfono','warning');const msg=m!==undefined?`${c.cliente.toUpperCase()}\n> ${st.date}\n> ABONO: ${money(m)}\n> SALDO: ${money(Math.max(saldo,0))}`:`${c.cliente.toUpperCase()}\n> ${st.date}\n> CUOTA DE HOY: ${money(c.cuota)}\n> SALDO: ${money(c.saldo)}`;window.open(`https://api.whatsapp.com/send?phone=${t}&text=${encodeURIComponent(msg)}`,'_blank')}
 function nuevo(){return head('Nuevo crédito')+closedBanner()+`<div class="glass card"><form onsubmit="event.preventDefault();guardar()">
@@ -401,7 +425,7 @@ const cierre=()=>S({title:st.d.abierta?'¿Cerrar la caja de este día?':'¿Abrir
 
 function activos(){
   const d=st.d;
-  return head('Créditos activos')+`<div class="glass card">${d.activos.length?`<div class="tw"><table><thead><tr><th>Cliente</th><th>Total</th><th>Saldo</th><th></th></tr></thead><tbody>${d.activos.map(a=>`<tr><td>${esc(a.cliente)}</td><td>${money(a.total)}</td><td><b>${money(a.saldo)}</b></td><td><button type="button" class="icon-act" onclick="editarCredito('${a.id}')" title="Editar" aria-label="Editar crédito"><i class="fa-solid fa-pen"></i></button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No hay créditos activos.</div>'}<div class="ln" style="margin-top:8px"><span>Total cartera</span><b>${money(d.cartera)}</b></div></div>`
+  return head('Créditos activos')+`<div class="glass card">${d.activos.length?`<div class="tw"><table><thead><tr><th>Cliente</th><th>Total</th><th>Saldo</th><th></th></tr></thead><tbody>${d.activos.map(a=>`<tr><td>${esc(a.cliente)}</td><td>${money(a.total)}</td><td><b>${money(a.saldo)}</b></td><td><button type="button" class="icon-act" onclick="historialCliente('${a.id}')" title="Historial" aria-label="Historial de abonos"><i class="fa-solid fa-clock-rotate-left"></i></button><button type="button" class="icon-act" onclick="editarCredito('${a.id}')" title="Editar" aria-label="Editar crédito"><i class="fa-solid fa-pen"></i></button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No hay créditos activos.</div>'}<div class="ln" style="margin-top:8px"><span>Total cartera</span><b>${money(d.cartera)}</b></div></div>`
 }
 
 function consultarBoletas(){
