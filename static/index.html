@@ -74,9 +74,12 @@ body{font-family:Manrope,system-ui,sans-serif;background:var(--bg);color:var(--t
 .land-hero h1{font-size:2.2rem;font-weight:800;line-height:1.08;letter-spacing:-.035em;margin-bottom:12px}
 .land-hero h1 span{color:var(--ac)}
 .land-hero p{color:var(--mut);font-size:.98rem;line-height:1.5;max-width:390px;margin:0 auto}
-.land-stat{padding:20px;margin-top:14px}
-.land-stat .num{font-size:2.4rem;font-weight:800;letter-spacing:-.03em;margin:6px 0}
 .land-badge{display:inline-flex;align-items:center;gap:6px;background:var(--t-soft);color:var(--ac);padding:6px 12px;border-radius:999px;font-size:.78rem;font-weight:800}
+.contact-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.contact-btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:13px 14px;border-radius:16px;border:1px solid var(--bd);background:var(--inp);color:var(--txt);font:800 .88rem Manrope;text-decoration:none;cursor:pointer}
+.contact-btn.wa{background:rgba(22,163,74,.14);border-color:rgba(22,163,74,.32);color:#15803d}
+.contact-btn.mail{background:var(--t-blue);border-color:color-mix(in srgb,var(--ac2) 32%,transparent);color:var(--ac2)}
+[data-theme=dark] .contact-btn.wa{color:#4ade80}
 
 .eyebrow{display:flex;align-items:center;gap:7px;font-size:.7rem;font-weight:800;letter-spacing:.8px;color:var(--ac);text-transform:uppercase;margin-bottom:4px}
 .eyebrow::before{content:"";width:16px;height:3px;border-radius:99px;background:var(--ac)}
@@ -249,6 +252,25 @@ function notifModal(){
 }
 function deleteCredit(id){run(async()=>{await api(`credits/${id}/delete`,'POST');Swal.close();toast('Crédito eliminado de la lista');load()})}
 
+function contactCard(){
+  return `
+  <div class="card" style="padding:18px;margin-top:14px">
+    <div class="row" style="margin-bottom:4px">
+      <small class="sp" style="color:var(--mut);font-weight:800;text-transform:uppercase;letter-spacing:.04em">Contacto</small>
+      <span class="land-badge"><i class="fa-solid fa-headset"></i> Soporte directo</span>
+    </div>
+    <p style="color:var(--mut);font-size:.86rem;line-height:1.45">¿Necesitas ayuda con tu acceso o plan? Escríbeme por WhatsApp o correo.</p>
+    <div class="contact-grid">
+      <a class="contact-btn wa" href="https://api.whatsapp.com/send?phone=573122200036" target="_blank" rel="noopener">
+        <i class="fa-brands fa-whatsapp" style="font-size:1.1rem"></i> WhatsApp
+      </a>
+      <a class="contact-btn mail" href="mailto:sebastiancoronadopalencia@gmail.com?subject=Soporte%20TuCobro">
+        <i class="fa-solid fa-envelope"></i> Correo
+      </a>
+    </div>
+  </div>`;
+}
+
 function authView(){
   const brand=`<div class="brand-word">Tu<span>Cobro</span></div>`;
   if(!st.showLoginForm){
@@ -262,11 +284,7 @@ function authView(){
       <button class="btn" style="margin-top:0" onclick="st.showLoginForm=true;render()"><i class="fa-solid fa-right-to-bracket"></i>&nbsp; Entrar con usuario y contraseña</button>
       <button class="link" onclick="st.showLoginForm=true;render();setTimeout(recover,120)">¿Olvidaste tu contraseña?</button>
     </div>
-    <div class="card land-stat">
-      <div class="row"><small class="sp" style="color:var(--mut);font-weight:700">Operación diaria</small><span class="land-badge"><i class="fa-solid fa-shield-check"></i> Control de ruta</span></div>
-      <div class="num">100% en línea</div>
-      <small style="color:var(--mut)">Caja, abonos, historial por cliente y cierres sincronizados.</small>
-    </div>`;
+    ${contactCard()}`;
   }
   return `
   <div class="land-bar">${brand}<div class="row" style="gap:6px"><button class="ib" onclick="pickColor()" aria-label="Color"><i class="fa-solid fa-palette"></i></button><button class="ib" onclick="toggleTheme()" aria-label="Tema">${sunMoonIcon()}</button><button class="land-enter" style="background:var(--inp);color:var(--txt);box-shadow:none" onclick="st.showLoginForm=false;render()">Inicio</button></div></div>
@@ -274,12 +292,16 @@ function authView(){
     <h1>Tu<span>Cobro</span></h1>
     <p>Inicia sesión con tu usuario asignado para acceder a tu ruta, caja y reportes.</p>
   </div>
-  <div class="card"><form onsubmit="event.preventDefault();doLogin()">
-    <label style="margin-top:0">Usuario</label><input id="a1" autocomplete="username" placeholder="Tu usuario" required>
-    <label>Contraseña</label>
-    <div class="pass-box"><input id="a3" type="password" autocomplete="current-password" placeholder="Tu contraseña" required><button type="button" class="pass-toggle" onclick="togglePass()"><i id="eye-icon" class="fa-solid fa-eye"></i></button></div>
-    <button class="btn">Iniciar sesión</button>
-  </form><button class="link" onclick="recover()">¿Olvidaste tu contraseña?</button></div>`;
+  <div class="card">
+    <form onsubmit="event.preventDefault();doLogin()">
+      <label style="margin-top:0">Usuario</label><input id="a1" autocomplete="username" placeholder="Tu usuario" required>
+      <label>Contraseña</label>
+      <div class="pass-box"><input id="a3" type="password" autocomplete="current-password" placeholder="Tu contraseña" required><button type="button" class="pass-toggle" onclick="togglePass()"><i id="eye-icon" class="fa-solid fa-eye"></i></button></div>
+      <button class="btn">Iniciar sesión</button>
+    </form>
+    <button class="link" onclick="recover()">¿Olvidaste tu contraseña?</button>
+  </div>
+  ${contactCard()}`;
 }
 function togglePass(){const i=$('#a3'),e=$('#eye-icon');if(i.type==='password'){i.type='text';e.className='fa-solid fa-eye-slash'}else{i.type='password';e.className='fa-solid fa-eye'}}
 const doLogin=()=>run(async()=>enter(await api('login','POST',{id:v('a1'),password:v('a3')})));
