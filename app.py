@@ -115,30 +115,28 @@ def index(): return app.send_static_file("index.html")
 # ---------- Panel de administración para crear usuarios ----------
 ADMIN_SHELL_CSS = """
 <style>
-:root{--ac:#10b981;--on:#fff;--bg:#0a110f;--txt:#e9f3ef;--mut:#92a69e;--glass:rgba(24,36,32,.55);--bd:rgba(255,255,255,.09);--solid:#16221e;--sh:0 12px 32px rgba(0,0,0,.45);--inp:rgba(255,255,255,.06)}
+:root{--ac:#2ea87e;--ac2:#3b82f6;--bg:#111418;--txt:#f3f4f6;--mut:#9ca3af;--solid:#1d2228;--bd:rgba(255,255,255,.08);--inp:#252b33;--sh:0 12px 32px rgba(0,0,0,.42)}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 body{font-family:Manrope,system-ui,sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
-body::before,body::after{content:"";position:fixed;border-radius:50%;filter:blur(90px);z-index:-1;background:var(--ac)}
-body::before{width:300px;height:300px;top:-80px;right:-90px;opacity:.3}body::after{width:260px;height:260px;bottom:40px;left:-100px;opacity:.18}
-.glass{background:var(--glass);border:1px solid var(--bd);box-shadow:var(--sh);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4)}
-.card{width:100%;max-width:380px;border-radius:24px;padding:28px}
+.card{width:100%;max-width:400px;background:var(--solid);border:1px solid var(--bd);box-shadow:var(--sh);border-radius:26px;padding:28px}
 .brand{text-align:center;margin-bottom:18px}
-.av{width:60px;height:60px;border-radius:20px;background:linear-gradient(140deg,var(--ac),color-mix(in srgb,var(--ac) 60%,#000));display:grid;place-items:center;color:#fff;font-size:1.5rem;margin:0 auto 10px}
-.brand h1{font-size:1.3rem;font-weight:800}.brand p{color:var(--mut);font-size:.82rem;margin-top:4px}
-label{display:block;font-size:.76rem;font-weight:700;color:var(--mut);margin:14px 0 6px;text-transform:uppercase;letter-spacing:.03em}
-input{width:100%;padding:13px 14px;border-radius:14px;border:1px solid var(--bd);background:var(--inp);color:var(--txt);font:inherit;outline:0}
-input:focus{border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 25%,transparent)}
+.av{width:62px;height:62px;border-radius:20px;background:linear-gradient(135deg,var(--ac),var(--ac2));display:grid;place-items:center;color:#fff;font-size:1.5rem;margin:0 auto 10px}
+.brand h1{font-size:1.32rem;font-weight:800}.brand p{color:var(--mut);font-size:.84rem;margin-top:4px}
+label{display:block;font-size:.74rem;font-weight:700;color:var(--mut);margin:14px 0 6px;text-transform:uppercase;letter-spacing:.04em}
+input{width:100%;padding:13px 14px;border-radius:15px;border:1px solid var(--bd);background:var(--inp);color:var(--txt);font:inherit;outline:0}
+input:focus{border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 24%,transparent)}
 .pass-box{position:relative}.pass-box input{padding-right:42px}
 .pass-toggle{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--mut);cursor:pointer;font-size:1rem}
-.btn{width:100%;padding:14px;border:0;border-radius:15px;background:var(--ac);color:#fff;font:800 .92rem Manrope;cursor:pointer;margin-top:18px}
-.link{display:block;text-align:center;color:var(--ac);font:700 .82rem Manrope;margin-top:14px;text-decoration:none}
+.btn{width:100%;padding:14px;border:0;border-radius:16px;background:var(--ac);color:#fff;font:800 .94rem Manrope;cursor:pointer;margin-top:18px}
+.link{display:block;text-align:center;color:var(--ac);font:700 .84rem Manrope;margin-top:14px;text-decoration:none}
 .msg{padding:12px 14px;border-radius:14px;font-weight:700;font-size:.85rem;margin-bottom:14px}
-.msg.ok{background:rgba(16,185,129,.16);color:#10b981}
-.msg.err{background:rgba(239,68,68,.16);color:#ef4444}
+.msg.ok{background:rgba(46,168,126,.16);color:#34d399}
+.msg.err{background:rgba(239,68,68,.16);color:#f87171}
 </style>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 """
+
 
 def admin_page(mensaje=None, ok=False):
     msg_html = ""
