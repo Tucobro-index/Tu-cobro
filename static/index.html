@@ -4,37 +4,41 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f5f8f7">
-<title>Tu Cobro</title>
+<title>TuCobro</title>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js"></script>
 <style>
 :root{
   --ac:#2ea87e;--ac2:#3b82f6;--on:#fff;
-  --bg:#f5f8f7;--solid:#ffffff;--inp:#f2f5f4;--ln:rgba(15,23,42,.07);
+  --bg:#f5f8f7;--solid:#ffffff;--inp:#f1f5f4;--ln:rgba(15,23,42,.07);
   --bd:rgba(15,23,42,.07);--txt:#111827;--mut:#64748b;
-  --sh:0 10px 26px rgba(15,23,42,.05);
-  --hero-grad:linear-gradient(135deg,#e2f7f1 0%,#d5f3ea 58%,#dcf0f6 100%);
+  --sh:0 10px 28px rgba(15,23,42,.06);
+  --hero-grad:linear-gradient(135deg,#e2f7f1 0%,#d6f3ea 58%,#e2f1f8 100%);
+  --card-grad:linear-gradient(135deg,#b53b6b 0%,#9b3d7e 52%,#5d76c9 100%);
   --nav-bg:rgba(255,255,255,.97);--nav-on-bg:#dff3ec;--nav-on:#1f8a67;
-  --t-soft:rgba(46,168,126,.14);--t-blue:rgba(59,130,246,.14);
+  --t-soft:rgba(46,168,126,.15);--t-blue:rgba(59,130,246,.14);
+  --p-rose:rgba(236,72,153,.11);--p-blue:rgba(59,130,246,.11);--p-amber:rgba(245,158,11,.12);--p-purple:rgba(139,92,246,.12);
 }
 [data-theme=dark]{
   --bg:#111418;--solid:#1d2228;--inp:#262c34;--ln:rgba(255,255,255,.08);
   --bd:rgba(255,255,255,.08);--txt:#f3f4f6;--mut:#9ca3af;
   --sh:0 12px 32px rgba(0,0,0,.42);
   --hero-grad:linear-gradient(135deg,#1b242a 0%,#1d2e33 55%,#1b2229 100%);
+  --card-grad:linear-gradient(135deg,#8f3658 0%,#633f85 55%,#3b569c 100%);
   --nav-bg:rgba(29,34,40,.96);--nav-on-bg:#2a343c;--nav-on:#67d5d5;
+  --p-rose:rgba(236,72,153,.15);--p-blue:rgba(59,130,246,.15);--p-amber:rgba(245,158,11,.15);--p-purple:rgba(139,92,246,.15);
 }
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 body{font-family:Manrope,system-ui,sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;font-variant-numeric:tabular-nums;transition:background .28s ease,color .28s ease}
-#app{max-width:480px;margin:auto;padding:max(14px,env(safe-area-inset-top)) 16px 124px}
+#app{max-width:480px;margin:auto;padding:max(14px,env(safe-area-inset-top)) 16px 148px}
 @media(min-width:768px){
   body{display:grid;place-items:center;padding:28px 0}
-  #app{width:100%;max-width:520px;background:var(--bg);border:1px solid var(--bd);box-shadow:var(--sh);border-radius:32px;padding:28px 28px 132px;position:relative}
+  #app{width:100%;max-width:520px;background:var(--bg);border:1px solid var(--bd);box-shadow:var(--sh);border-radius:32px;padding:28px 28px 156px;position:relative}
   nav{width:calc(100% - 56px) !important;max-width:464px !important;left:28px !important;transform:none !important}
 }
 
-.card,.cl,.tile{background:var(--solid);border:1px solid var(--bd);box-shadow:var(--sh);border-radius:22px}
+.card,.cl,.tile{background:var(--solid);border:1px solid var(--bd);box-shadow:var(--sh);border-radius:24px}
 .card{padding:18px;margin-bottom:12px}
 .top{display:flex;align-items:center;gap:8px;margin:4px 0 14px}
 .top h1{font-size:1.14rem;font-weight:800;line-height:1.15;letter-spacing:-.02em}
@@ -53,7 +57,7 @@ body{font-family:Manrope,system-ui,sans-serif;background:var(--bg);color:var(--t
 :root:not([data-theme=dark]) .sun-moon .ic-sun{opacity:0;transform:rotate(90deg) scale(.35)}
 :root:not([data-theme=dark]) .sun-moon .ic-moon{opacity:1;transform:rotate(0deg) scale(1)}
 
-/* Píldora saldo/caja tipo 288889 */
+/* Píldora saldo/caja */
 .pill-saldo{display:flex;align-items:center;gap:7px;background:var(--solid);border:1px solid var(--bd);border-radius:999px;padding:4px 6px 4px 5px;box-shadow:0 4px 12px rgba(0,0,0,.04);cursor:pointer}
 .pill-saldo .pi{width:28px;height:28px;border-radius:50%;background:var(--ac);color:var(--on);display:grid;place-items:center;font-size:.74rem}
 .pill-saldo div{line-height:1.05;padding-right:2px}
@@ -61,10 +65,23 @@ body{font-family:Manrope,system-ui,sans-serif;background:var(--bg);color:var(--t
 .pill-saldo b{font-size:.82rem;font-weight:800}
 .pill-saldo .pp{width:26px;height:26px;border-radius:50%;background:var(--ac);color:var(--on);display:grid;place-items:center;font-size:.76rem}
 
+/* Landing / Login estilo HyperLikes sin Google */
+.land-bar{display:flex;align-items:center;justify-content:space-between;background:var(--solid);border:1px solid var(--bd);border-radius:999px;padding:10px 14px 10px 20px;box-shadow:var(--sh);margin-bottom:24px}
+.brand-word{font-size:1.45rem;font-weight:800;letter-spacing:-.03em;color:var(--txt)}
+.brand-word span{color:var(--ac)}
+.land-enter{border:0;background:var(--ac);color:var(--on);font:800 .9rem Manrope;padding:11px 22px;border-radius:999px;cursor:pointer;box-shadow:0 6px 16px color-mix(in srgb,var(--ac) 30%,transparent)}
+.land-hero{text-align:center;margin:10px 0 22px}
+.land-hero h1{font-size:2.2rem;font-weight:800;line-height:1.08;letter-spacing:-.035em;margin-bottom:12px}
+.land-hero h1 span{color:var(--ac)}
+.land-hero p{color:var(--mut);font-size:.98rem;line-height:1.5;max-width:390px;margin:0 auto}
+.land-stat{padding:20px;margin-top:14px}
+.land-stat .num{font-size:2.4rem;font-weight:800;letter-spacing:-.03em;margin:6px 0}
+.land-badge{display:inline-flex;align-items:center;gap:6px;background:var(--t-soft);color:var(--ac);padding:6px 12px;border-radius:999px;font-size:.78rem;font-weight:800}
+
 .eyebrow{display:flex;align-items:center;gap:7px;font-size:.7rem;font-weight:800;letter-spacing:.8px;color:var(--ac);text-transform:uppercase;margin-bottom:4px}
 .eyebrow::before{content:"";width:16px;height:3px;border-radius:99px;background:var(--ac)}
 .hero-greeting{font-size:1.95rem;font-weight:800;letter-spacing:-.03em;margin-bottom:14px;line-height:1.1}
-.hero-greeting span{background:linear-gradient(90deg,var(--ac),var(--ac2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero-greeting span{color:var(--ac)}
 
 .hero{padding:20px;background:var(--hero-grad);color:var(--txt);border:1px solid var(--bd);position:relative;overflow:hidden;border-radius:26px;margin-bottom:14px;box-shadow:var(--sh)}
 .hero::after{content:"";position:absolute;right:-36px;bottom:-46px;width:170px;height:170px;border-radius:50%;background:color-mix(in srgb,var(--ac) 14%,transparent);pointer-events:none}
@@ -79,6 +96,17 @@ body{font-family:Manrope,system-ui,sans-serif;background:var(--bg);color:var(--t
 .hero-search button{border:0;background:var(--ac);color:var(--on);font:800 .88rem Manrope;padding:0 18px;border-radius:16px;cursor:pointer;white-space:nowrap}
 .hero-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;position:relative;z-index:1}
 .hero-actions button{border:1px solid var(--bd);background:var(--solid);color:var(--txt);font:700 .86rem Manrope;padding:12px;border-radius:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;box-shadow:0 4px 12px rgba(0,0,0,.04)}
+
+.grad-card{padding:22px;background:var(--card-grad);color:#fff;border-radius:26px;margin-bottom:14px;box-shadow:var(--sh);position:relative;overflow:hidden}
+.grad-card::after{content:"";position:absolute;right:-35px;bottom:-45px;width:165px;height:165px;border-radius:50%;background:rgba(255,255,255,.12);pointer-events:none}
+.grad-card small{opacity:.9;font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:.72rem}
+.grad-card b{display:block;font-size:2.4rem;font-weight:800;margin:4px 0 6px}
+.chip-gold{width:46px;height:32px;border-radius:9px;background:linear-gradient(135deg,#f8d878,#d99f2c);margin-bottom:14px}
+
+.sub-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.sub-tab{background:var(--solid);border:2px solid transparent;border-radius:20px;padding:12px 6px;text-align:center;cursor:pointer;box-shadow:var(--sh);font-size:.76rem;font-weight:800}
+.sub-tab i{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;margin:0 auto 6px;background:var(--t-soft);color:var(--ac);font-size:1rem}
+.sub-tab.on{border-color:var(--ac)}
 
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .g4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:4px 0 16px}
@@ -100,7 +128,7 @@ input[readonly]{font-weight:800;color:var(--ac)}
 .btn{width:100%;padding:14px;border:0;border-radius:16px;background:var(--ac);color:var(--on);font:800 .94rem Manrope;cursor:pointer;margin-top:14px;box-shadow:0 8px 20px color-mix(in srgb,var(--ac) 28%,transparent)}
 .btn.alt{background:var(--solid);color:var(--txt);border:1px solid var(--bd);box-shadow:none;margin-top:10px}
 .btn.red{background:#ef4444;color:#fff}
-.btn:active,.sm:active,.tile:active{transform:scale(.97)}
+.btn:active,.sm:active,.tile:active,.sub-tab:active{transform:scale(.97)}
 
 .cl{padding:16px;margin-bottom:12px;border-left:4px solid var(--sc,var(--ac))}
 .cl h3{font-size:1rem;font-weight:800}.cl small{color:var(--mut);line-height:1.5}
@@ -124,7 +152,6 @@ nav button.on .ni{width:50px;height:50px;background:var(--nav-on-bg);color:var(-
 .sw{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:6px 0}
 .sw button{width:38px;height:38px;border-radius:50%;border:3px solid transparent;cursor:pointer}
 .sw button.on{border-color:var(--txt)}
-.brand{text-align:center;margin:24px 0 20px}.brand .av{margin:0 auto 12px;width:68px;height:68px;font-size:1.7rem;border-radius:22px;cursor:default}.brand h1{font-size:1.85rem;font-weight:800;letter-spacing:-.02em}.brand p{color:var(--mut);font-size:.9rem;margin-top:4px}
 .ln{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid var(--ln);font-weight:600;font-size:.9rem}.ln:last-child{border:0}.ln b{font-weight:800;white-space:nowrap}
 table{width:100%;border-collapse:collapse;font-size:.82rem}th,td{padding:10px 6px;text-align:left;border-bottom:1px solid var(--ln)}th{color:var(--mut);font-weight:700;font-size:.72rem}td:last-child,th:last-child{text-align:right}.tw{overflow-x:auto}
 .empty{text-align:center;color:var(--mut);padding:28px 10px}.warn{background:rgba(245,158,11,.14);color:#d97706;padding:12px 14px;border-radius:16px;font-weight:700;font-size:.84rem;margin-bottom:12px}
@@ -159,7 +186,7 @@ const $=s=>document.querySelector(s),money=n=>'$'+Math.round(Number(n)||0),v=id=
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 const today=()=>new Date().toLocaleDateString('en-CA');
-const st={token:localStorage.tc_token||'',user:null,view:'home',date:today(),d:null,search:'',repDesde:today(),repHasta:today(),boletasRep:null};
+const st={token:localStorage.tc_token||'',user:null,view:'home',rutaTab:'ruta',date:today(),d:null,search:'',repDesde:today(),repHasta:today(),boletasRep:null,showLoginForm:false};
 const ACC={Esmeralda:['#2ea87e','#fff'],'Azul eléctrico':['#3b82f6','#fff'],Morado:['#8b5cf6','#fff'],Fucsia:['#d946ef','#fff'],Ámbar:['#f59e0b','#1a1200']};
 const css=k=>getComputedStyle(document.documentElement).getPropertyValue(k).trim();
 const S=o=>Swal.fire({background:css('--solid'),color:css('--txt'),confirmButtonColor:css('--ac'),cancelButtonText:'Cancelar',...o});
@@ -168,7 +195,7 @@ const toast=(t,icon='success')=>S({toast:true,position:'top',icon,title:t,showCo
 const sunMoonIcon=()=>`<span class="sun-moon"><i class="fa-solid fa-sun ic-sun"></i><i class="fa-solid fa-moon ic-moon"></i></span>`;
 
 function theme(){
-  const t=localStorage.tc_theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');
+  const t=localStorage.tc_theme||'light';
   const a=localStorage.tc_custom?[localStorage.tc_custom,onFor(localStorage.tc_custom)]:(ACC[localStorage.tc_acc]||ACC.Esmeralda);
   const r=document.documentElement;
   r.dataset.theme=t;
@@ -176,9 +203,11 @@ function theme(){
   r.style.setProperty('--on',a[1]);
   r.style.setProperty('--t-soft',`color-mix(in srgb, ${a[0]} 15%, transparent)`);
   if(t==='light'){
-    r.style.setProperty('--hero-grad',`linear-gradient(135deg, color-mix(in srgb, ${a[0]} 15%, #ffffff) 0%, color-mix(in srgb, ${a[0]} 25%, #e4f7f1) 58%, #e4f1f8 100%)`);
+    r.style.setProperty('--hero-grad',`linear-gradient(135deg, color-mix(in srgb, ${a[0]} 14%, #ffffff) 0%, color-mix(in srgb, ${a[0]} 24%, #e6f6f0) 58%, #e4f1f8 100%)`);
+    r.style.setProperty('--card-grad',`linear-gradient(135deg, color-mix(in srgb, ${a[0]} 78%, #1e293b) 0%, color-mix(in srgb, #3b82f6 52%, ${a[0]}) 60%, #4f46e5 100%)`);
   }else{
     r.style.setProperty('--hero-grad',`linear-gradient(135deg, #1b242a 0%, color-mix(in srgb, ${a[0]} 24%, #162024) 60%, #192026 100%)`);
+    r.style.setProperty('--card-grad',`linear-gradient(135deg, color-mix(in srgb, ${a[0]} 65%, #111827) 0%, #312e81 58%, #1e3a8a 100%)`);
   }
 }
 const toggleTheme=()=>{localStorage.tc_theme=document.documentElement.dataset.theme==='dark'?'light':'dark';theme();render()};
@@ -220,36 +249,56 @@ function notifModal(){
 }
 function deleteCredit(id){run(async()=>{await api(`credits/${id}/delete`,'POST');Swal.close();toast('Crédito eliminado de la lista');load()})}
 
-function authView(){return `
-<div class="top"><div class="sp"></div><button class="ib" onclick="pickColor()" aria-label="Color"><i class="fa-solid fa-palette"></i></button><button class="ib" onclick="toggleTheme()" aria-label="Tema">${sunMoonIcon()}</button></div>
-<div class="brand"><div class="av"><i class="fa-solid fa-hand-holding-dollar"></i></div><h1>Tu Cobro</h1><p>Tu ruta, tu caja y tus clientes en un solo lugar</p></div>
-<div class="card"><form onsubmit="event.preventDefault();doLogin()">
-<label style="margin-top:0">Usuario</label><input id="a1" autocomplete="username" required>
-<label>Contraseña</label>
-<div class="pass-box"><input id="a3" type="password" autocomplete="current-password" required><button type="button" class="pass-toggle" onclick="togglePass()"><i id="eye-icon" class="fa-solid fa-eye"></i></button></div>
-<button class="btn">Iniciar sesión</button></form>
-<button class="link" onclick="recover()">¿Olvidaste tu contraseña?</button></div>`}
+function authView(){
+  const brand=`<div class="brand-word">Tu<span>Cobro</span></div>`;
+  if(!st.showLoginForm){
+    return `
+    <div class="land-bar">${brand}<div class="row" style="gap:6px"><button class="ib" onclick="pickColor()" aria-label="Color"><i class="fa-solid fa-palette"></i></button><button class="ib" onclick="toggleTheme()" aria-label="Tema">${sunMoonIcon()}</button><button class="land-enter" onclick="st.showLoginForm=true;render()">Entrar</button></div></div>
+    <div class="land-hero">
+      <h1>Gestión de <span>cobros</span> rápida, clara y en tiempo real</h1>
+      <p>Organiza tu ruta diaria, registra abonos, controla la caja y exporta reportes de cartera desde cualquier dispositivo.</p>
+    </div>
+    <div class="card" style="padding:16px">
+      <button class="btn" style="margin-top:0" onclick="st.showLoginForm=true;render()"><i class="fa-solid fa-right-to-bracket"></i>&nbsp; Entrar con usuario y contraseña</button>
+      <button class="link" onclick="st.showLoginForm=true;render();setTimeout(recover,120)">¿Olvidaste tu contraseña?</button>
+    </div>
+    <div class="card land-stat">
+      <div class="row"><small class="sp" style="color:var(--mut);font-weight:700">Operación diaria</small><span class="land-badge"><i class="fa-solid fa-shield-check"></i> Control de ruta</span></div>
+      <div class="num">100% en línea</div>
+      <small style="color:var(--mut)">Caja, abonos, historial por cliente y cierres sincronizados.</small>
+    </div>`;
+  }
+  return `
+  <div class="land-bar">${brand}<div class="row" style="gap:6px"><button class="ib" onclick="pickColor()" aria-label="Color"><i class="fa-solid fa-palette"></i></button><button class="ib" onclick="toggleTheme()" aria-label="Tema">${sunMoonIcon()}</button><button class="land-enter" style="background:var(--inp);color:var(--txt);box-shadow:none" onclick="st.showLoginForm=false;render()">Inicio</button></div></div>
+  <div class="land-hero">
+    <h1>Tu<span>Cobro</span></h1>
+    <p>Inicia sesión con tu usuario asignado para acceder a tu ruta, caja y reportes.</p>
+  </div>
+  <div class="card"><form onsubmit="event.preventDefault();doLogin()">
+    <label style="margin-top:0">Usuario</label><input id="a1" autocomplete="username" placeholder="Tu usuario" required>
+    <label>Contraseña</label>
+    <div class="pass-box"><input id="a3" type="password" autocomplete="current-password" placeholder="Tu contraseña" required><button type="button" class="pass-toggle" onclick="togglePass()"><i id="eye-icon" class="fa-solid fa-eye"></i></button></div>
+    <button class="btn">Iniciar sesión</button>
+  </form><button class="link" onclick="recover()">¿Olvidaste tu contraseña?</button></div>`;
+}
 function togglePass(){const i=$('#a3'),e=$('#eye-icon');if(i.type==='password'){i.type='text';e.className='fa-solid fa-eye-slash'}else{i.type='password';e.className='fa-solid fa-eye'}}
 const doLogin=()=>run(async()=>enter(await api('login','POST',{id:v('a1'),password:v('a3')})));
 function recover(){S({title:'Recuperar acceso',html:'<input id="r1" class="swal2-input" placeholder="Usuario"><input id="r2" class="swal2-input" placeholder="Código de seguridad" inputmode="numeric"><input id="r3" type="password" class="swal2-input" placeholder="Nueva contraseña (mín. 6)">',showCancelButton:true,confirmButtonText:'Cambiar clave',preConfirm:()=>api('recover','POST',{id:v('r1'),pin:v('r2'),password:v('r3')}).catch(e=>Swal.showValidationMessage(e.message))}).then(r=>r.isConfirmed&&toast('Contraseña actualizada'))}
 
 const head=t=>{
   const compCount=st.d?.completados?.length||0;
-  return `<div class="top">${avatar(st.user)}<div><h1>${t}</h1><small>${fdate(st.date)}</small></div><div class="sp"></div><div class="pill-saldo" onclick="go('caja')" title="Efectivo en caja"><span class="pi"><i class="fa-solid fa-wallet"></i></span><div><small>CAJA</small><b>${money(st.d?.caja)}</b></div><span class="pp"><i class="fa-solid fa-plus"></i></span></div><button class="ib" onclick="notifModal()" aria-label="Notificaciones"><i class="fa-regular fa-bell"></i>${compCount?`<span class="badge">${compCount}</span>`:''}</button><button class="ib" onclick="toggleTheme()" aria-label="Tema">${sunMoonIcon()}</button></div>`;
+  return `<div class="top">${avatar(st.user)}<div><h1>${t}</h1><small>${fdate(st.date)}</small></div><div class="sp"></div><div class="pill-saldo" onclick="go('caja')" title="Efectivo en caja"><span class="pi"><i class="fa-solid fa-wallet"></i></span><div><small>CAJA</small><b>${money(st.d?.caja)}</b></div><span class="pp"><i class="fa-solid fa-plus"></i></span></div><button class="ib" onclick="notifModal()" aria-label="Notificaciones"><i class="fa-regular fa-bell"></i>${compCount?`<span class="badge">${compCount}</span>`:''}</button><button class="ib" onclick="go('perfil')" aria-label="Configuración"><i class="fa-solid fa-gear"></i></button></div>`;
 };
 const dateBar=()=>`<input type="date" value="${st.date}" onchange="st.date=this.value||today();load()" style="margin-bottom:12px" aria-label="Fecha">`;
 const closedBanner=()=>st.d.abierta?'':'<div class="warn"><i class="fa-solid fa-lock"></i> La caja de este día está cerrada. Ábrela para registrar movimientos.</div>';
 
-function buscarDesdeInicio(){
-  st.search=v('homeSearch')||'';
-  go('ruta');
-}
+function buscarDesdeInicio(){st.search=v('homeSearch')||'';st.rutaTab='ruta';go('ruta')}
 
 function home(){
   const d=st.d,t=d.rows.length,p=d.rows.filter(r=>r.estado==='Pagado').length,pe=d.rows.filter(r=>r.estado==='Pendiente').length,pct=t?Math.round(p/t*100):0;
-  return `<div class="top">${avatar(st.user)}<div class="sp"></div><div class="pill-saldo" onclick="go('caja')" title="Efectivo en caja"><span class="pi"><i class="fa-solid fa-wallet"></i></span><div><small>CAJA</small><b>${money(d.caja)}</b></div><span class="pp"><i class="fa-solid fa-plus"></i></span></div><button class="ib" onclick="notifModal()" aria-label="Notificaciones"><i class="fa-regular fa-bell"></i>${(d.completados?.length||0)?`<span class="badge">${d.completados.length}</span>`:''}</button><button class="ib" onclick="toggleTheme()" aria-label="Tema">${sunMoonIcon()}</button></div>`
-  +`<div class="eyebrow">BIENVENIDO DE NUEVO</div><h1 class="hero-greeting">Hola, <span>${esc(nm(st.user))}</span></h1>`
-  +dateBar()+`
+  return head('Hola, '+esc(nm(st.user)))+`
+  <div class="eyebrow">BIENVENIDO DE NUEVO</div>
+  <h1 class="hero-greeting">Hola, <span>${esc(nm(st.user))}</span></h1>`+dateBar()+`
 <div class="hero">
   <div class="row"><small class="sp">Recaudo del día</small><span class="pill"><i class="fa-solid ${d.abierta?'fa-lock-open':'fa-lock'}" style="color:var(--ac)"></i> ${d.abierta?'Caja abierta':'Caja cerrada'}</span></div>
   <div class="row" style="margin-top:6px"><div class="sp"><b data-v="${d.recaudo}">${money(d.recaudo)}</b><small>${p} de ${t} clientes al día</small></div><div class="ring" style="--p:${pct}"><i>${pct}%</i></div></div>
@@ -258,22 +307,37 @@ function home(){
     <button type="submit">Buscar</button>
   </form>
   <div class="hero-actions">
-    <button type="button" onclick="go('ruta')"><i class="fa-solid fa-route"></i> Ver ruta</button>
+    <button type="button" onclick="st.rutaTab='ruta';go('ruta')"><i class="fa-solid fa-route"></i> Ver ruta</button>
     <button type="button" onclick="go('nuevo')"><i class="fa-solid fa-circle-plus"></i> Nuevo crédito</button>
   </div>
 </div>
-<div class="g4">${[['ruta','fa-route','Cobrar'],['nuevo','fa-bolt','Rápido'],['activos','fa-clock-rotate-left','Activos'],['reportes','fa-chart-pie','Reportes']].map(x=>`<div class="tile" onclick="go('${x[0]}')"><i class="fa-solid ${x[1]}"></i>${x[2]}</div>`).join('')}</div>
+<div class="g4">${[['ruta','fa-route','Cobrar'],['nuevo','fa-circle-plus','Crédito'],['activos','fa-clock-rotate-left','Activos'],['reportes','fa-chart-pie','Reportes']].map(x=>`<div class="tile" onclick="st.rutaTab='ruta';go('${x[0]}')"><i class="fa-solid ${x[1]}"></i>${x[2]}</div>`).join('')}</div>
 <div class="sec-title">Resumen general</div>
-<div class="grid"><div class="card stat" style="background:color-mix(in srgb,var(--ac) 9%,var(--solid))"><span class="chip"><i class="fa-solid fa-wallet"></i></span><small>Cartera activa</small><b>${money(d.cartera)}</b></div><div class="card stat" style="background:color-mix(in srgb,var(--ac2) 9%,var(--solid))"><span class="chip" style="background:var(--t-blue);color:var(--ac2)"><i class="fa-solid fa-money-bill-wave"></i></span><small>Efectivo en caja</small><b>${money(d.caja)}</b></div></div>
-<div class="card stat"><span class="chip" style="background:rgba(239,68,68,.12);color:#ef4444"><i class="fa-solid fa-hourglass-half"></i></span><small>Pendientes hoy</small><b style="color:#ef4444">${pe}</b></div>`;
+<div class="grid">
+  <div class="card stat" style="background:color-mix(in srgb,var(--ac) 9%,var(--solid))"><span class="chip"><i class="fa-solid fa-wallet"></i></span><small>Cartera activa</small><b>${money(d.cartera)}</b></div>
+  <div class="card stat" style="background:color-mix(in srgb,var(--ac2) 9%,var(--solid))"><span class="chip" style="background:var(--t-blue);color:var(--ac2)"><i class="fa-solid fa-money-bill-wave"></i></span><small>Efectivo en caja</small><b>${money(d.caja)}</b></div>
+  <div class="card stat" style="background:var(--p-amber)"><span class="chip" style="background:rgba(245,158,11,.18);color:#d97706"><i class="fa-solid fa-hourglass-half"></i></span><small>Pendientes hoy</small><b style="color:#ef4444">${pe}</b></div>
+  <div class="card stat" style="background:var(--p-purple)"><span class="chip" style="background:rgba(139,92,246,.18);color:#7c3aed"><i class="fa-solid fa-ticket"></i></span><small>Boletas del día</small><b>${d.boletas}</b></div>
+</div>`;
 }
 
 function ruta(){
   const d=st.d,n=e=>d.rows.filter(r=>r.estado===e).length;
   const q=norm(st.search);
-  const filtered=q?d.rows.filter(r=>norm(r.cliente).includes(q)||norm(r.cc||'').includes(q)||norm(r.direccion||'').includes(q)):d.rows;
-  return head('Ruta de cobro')+dateBar()+closedBanner()+`
-  <div class="recaudo-box"><div><small>Recaudado hoy en la ruta</small><b>${money(d.recaudo)}</b></div></div>
+  const baseRows=st.rutaTab==='pendientes'?d.rows.filter(r=>r.estado==='Pendiente'):st.rutaTab==='espera'?d.rows.filter(r=>r.estado==='En espera'):d.rows;
+  const filtered=q?baseRows.filter(r=>norm(r.cliente).includes(q)||norm(r.cc||'').includes(q)||norm(r.direccion||'').includes(q)):baseRows;
+  return head('Ruta de cobro')+`
+  <div class="sub-tabs">
+    <div class="sub-tab ${st.rutaTab==='ruta'?'on':''}" onclick="st.rutaTab='ruta';render()"><i class="fa-solid fa-route"></i>Ruta</div>
+    <div class="sub-tab ${st.rutaTab==='pendientes'?'on':''}" onclick="st.rutaTab='pendientes';render()"><i class="fa-solid fa-hourglass-half"></i>Pendientes</div>
+    <div class="sub-tab ${st.rutaTab==='espera'?'on':''}" onclick="st.rutaTab='espera';render()"><i class="fa-regular fa-clock"></i>En espera</div>
+  </div>`+dateBar()+closedBanner()+`
+  <div class="grad-card">
+    <div class="row"><div class="chip-gold"></div><span class="pill" style="margin-left:auto">${d.abierta?'Ruta activa':'Caja cerrada'}</span></div>
+    <small>RECAUDO DE RUTA</small>
+    <b>${money(d.recaudo)}</b>
+    <div style="font-size:.86rem;font-weight:700;opacity:.95">${d.rows.filter(r=>r.estado==='Pagado').length} de ${d.rows.length} clientes al día</div>
+  </div>
   <div class="search-wrap"><i class="fa-solid fa-magnifying-glass"></i><input id="searchRuta" type="search" placeholder="Buscar cliente por nombre..." value="${esc(st.search)}" oninput="st.search=this.value;render()">${st.search?`<button type="button" class="search-clear" onclick="st.search='';render()" aria-label="Limpiar búsqueda"><i class="fa-solid fa-xmark"></i></button>`:''}</div>
   <div class="strip"><div><b style="color:#ef4444">${n('Pendiente')}</b>Pendientes</div><div><b style="color:#d97706">${n('En espera')}</b>En espera</div><div><b style="color:#059669">${n('Pagado')}</b>Pagados</div></div>`+
   (filtered.length?filtered.map(c=>`
@@ -293,7 +357,7 @@ function ruta(){
     <button class="sm" onclick="espera('${c.id}')"><i class="fa-regular fa-clock"></i> En espera</button>
     <button class="sm w" onclick="wa('${c.id}')" aria-label="WhatsApp"><i class="fa-brands fa-whatsapp"></i></button>
   </div>
-</div>`).join(''):`<div class="card empty"><i class="fa-solid fa-magnifying-glass fa-2x"></i><p style="margin-top:10px">${q?`No se encontraron clientes con "${esc(st.search)}".`:'Aún no hay clientes en la ruta.<br>Registra tu primer crédito para empezar.'}</p></div>`);
+</div>`).join(''):`<div class="card empty"><i class="fa-solid fa-magnifying-glass fa-2x"></i><p style="margin-top:10px">${q?`No se encontraron clientes con "${esc(st.search)}".`:'Aún no hay clientes en esta vista.<br>Registra tu primer crédito para empezar.'}</p></div>`);
 }
 
 const row=id=>st.d.rows.find(r=>r.id===id);
@@ -364,7 +428,20 @@ const guardar=()=>run(async()=>{await api('credits','POST',{despues:v('n7'),cc:v
 
 function caja(){
   const d=st.d,L=(a,b,x='')=>`<div class="ln"><span>${a}</span><b ${x}>${b}</b></div>`;
-  return head('Caja')+dateBar()+closedBanner()+`<div class="card">
+  return head('Caja')+dateBar()+closedBanner()+`
+  <div class="grad-card">
+    <div class="row"><div class="chip-gold"></div><span class="pill" style="margin-left:auto">${d.abierta?'Caja abierta':'Caja cerrada'}</span></div>
+    <small>EFECTIVO EN CAJA</small>
+    <b>${money(d.caja)}</b>
+    <div style="font-size:.86rem;font-weight:700;opacity:.95">Acumulado: ${money(d.acumulado)} · Boletas: ${d.boletas}</div>
+  </div>
+  <div class="grid" style="margin-bottom:12px">
+    <div class="card stat" style="background:var(--p-rose);margin:0"><span class="chip" style="background:rgba(236,72,153,.18);color:#db2777"><i class="fa-solid fa-vault"></i></span><small>Base inicial</small><b>${money(d.base)}</b></div>
+    <div class="card stat" style="background:var(--p-blue);margin:0"><span class="chip" style="background:rgba(59,130,246,.18);color:#2563eb"><i class="fa-solid fa-arrow-down"></i></span><small>Ingresos</small><b>${money(d.ingresos)}</b></div>
+    <div class="card stat" style="background:var(--p-amber);margin:0"><span class="chip" style="background:rgba(245,158,11,.18);color:#d97706"><i class="fa-solid fa-arrow-up"></i></span><small>Egresos</small><b>${money(d.egresos)}</b></div>
+    <div class="card stat" style="background:var(--p-purple);margin:0"><span class="chip" style="background:rgba(139,92,246,.18);color:#7c3aed"><i class="fa-solid fa-check-double"></i></span><small>Total cancelado</small><b>${money(d.total_cancelado)}</b></div>
+  </div>
+  <div class="card">
     ${L('Base',money(d.base))}${L('Créditos',money(d.creditos))}${L('Total Abonos Día anterior',money(d.abonos_dia_anterior))}${L('Ingresos',money(d.ingresos))}${L('Egresos',money(d.egresos))}${L('Acumulado',money(d.acumulado),'style="color:var(--ac);font-size:1.15rem"')}${L('Boletas',d.boletas)}${L('Total cartulinas activas',d.total_cartulinas_activas)}${L('Total abonadas',d.total_abonadas)}${L('Capital activo',money(d.capital_activo))}${L('Total cancelado',money(d.total_cancelado),'style="color:var(--ac);font-size:1.2rem"')}
   </div>
   <div class="acts"><button class="sm" style="padding:14px" onclick="base()"><i class="fa-solid fa-vault"></i> Base</button><button class="sm" style="padding:14px" onclick="mov('extra')"><i class="fa-solid fa-circle-plus"></i> Entrada</button><button class="sm" style="padding:14px" onclick="mov('gasto')"><i class="fa-solid fa-receipt"></i> Gasto</button></div>
@@ -388,7 +465,10 @@ function consultarBoletas(){
 
 function reportes(){
   const d=st.d,br=st.boletasRep;
-  return head('Reportes')+dateBar()+`
+  return head('Reportes')+`
+  <div class="eyebrow">CADA ABONO, A LA VISTA</div>
+  <h1 class="hero-greeting" style="font-size:1.6rem;margin-bottom:4px">Tus <span>reportes</span> de cobro</h1>
+  <p style="color:var(--mut);font-size:.86rem;margin-bottom:12px">Consulta boletas por rango de fechas, descarga CSV/Excel y revisa el historial.</p>`+dateBar()+`
   <div class="card">
     <div style="font-weight:800;margin-bottom:4px"><i class="fa-solid fa-ticket" style="color:var(--ac)"></i> Reporte de boletas por fecha</div>
     <small style="color:var(--mut);display:block;margin-bottom:8px">Consulta cuántas boletas se registraron entre una fecha inicial y una final.</small>
@@ -408,10 +488,17 @@ const exportar=()=>run(async()=>{const r=await fetch('/api/export?date='+st.date
 function perfil(){
   const u=st.user,t=document.documentElement.dataset.theme;
   return head('Mi perfil')+`
-  <div class="card" style="text-align:center">
-    ${avatar(u,'width:88px;height:88px;margin:0 auto 8px;font-size:2rem;border-radius:28px')}
-    <label for="ph" style="cursor:pointer;display:block;margin-top:2px"><span style="color:var(--ac);font-size:.85rem;font-weight:700"><i class="fa-solid fa-camera"></i> Cambiar foto</span></label>
-    <input id="ph" type="file" accept="image/*" hidden onchange="foto(this.files[0])">
+  <div class="card">
+    <div class="sec-head"><span class="sec-badge"><i class="fa-solid fa-user"></i></span><b>Mi perfil</b></div>
+    <div class="row" style="gap:14px;margin-bottom:10px">
+      ${avatar(u,'width:72px;height:72px;font-size:1.7rem;border-radius:24px')}
+      <div class="sp">
+        <h3 style="font-size:1.15rem;font-weight:800">${esc(nm(u))}</h3>
+        <small style="color:var(--mut);display:block;margin-bottom:6px">@${esc(u.usuario||'')}</small>
+        <label for="ph" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;margin:0;color:var(--ac);font-size:.82rem;font-weight:800"><i class="fa-solid fa-camera"></i> Cambiar foto</label>
+        <input id="ph" type="file" accept="image/*" hidden onchange="foto(this.files[0])">
+      </div>
+    </div>
     <div class="idbox"><div><small>ID DE CUENTA</small><b>${esc((u.id||'').slice(0,10).toUpperCase())}</b></div><button type="button" onclick="copyId()" aria-label="Copiar ID"><i class="fa-regular fa-copy"></i></button></div>
     <label style="text-align:left">Nombre visible</label><input id="pn" value="${esc(nm(u))}" maxlength="40">
     <button class="btn" onclick="guardaNombre()">Guardar cambios</button>
