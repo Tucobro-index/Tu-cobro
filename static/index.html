@@ -180,6 +180,92 @@ option{background:var(--solid);color:var(--txt)}.chip{width:42px;height:42px;bor
 .theme-pill button.on{background:var(--ac);color:var(--on);border-color:transparent}
 .idbox{display:flex;align-items:center;gap:12px;padding:13px 16px;border-radius:16px;background:var(--inp);border:1px solid var(--bd);margin:14px 0}
 .idbox small{display:block;color:var(--mut);font-weight:700;font-size:.66rem;letter-spacing:.04em}.idbox b{font-family:monospace;font-size:1rem}.idbox button{margin-left:auto;background:none;border:0;color:var(--ac);cursor:pointer;font-size:1rem;padding:6px}
+
+/* ===== Diseño nuevo TuCobro: pegar justo antes de </style> ===== */
+:root{
+  --bg:#eef5f2;--inp:color-mix(in srgb,var(--ac) 8%,#fff);
+  --sh:0 14px 30px rgba(15,23,42,.08);
+  --edge:color-mix(in srgb,var(--ac) 14%,#e9e6ea);
+  --g:linear-gradient(145deg,color-mix(in srgb,var(--ac) 82%,#fff),color-mix(in srgb,var(--ac) 85%,#000));
+}
+[data-theme=dark]{
+  --bg:#18191d;--solid:#27292f;--inp:#30333a;
+  --edge:#3b3d44;--sh:0 14px 30px rgba(0,0,0,.35);
+}
+body{background:linear-gradient(180deg,var(--bg),color-mix(in srgb,var(--ac2) 8%,var(--bg))) fixed}
+@media(max-width:767px){#app{background:transparent}}
+
+/* Tarjetas */
+.card,.cl,.tile,.strip div{border-color:transparent;border-radius:30px}
+[data-theme=dark] .card,[data-theme=dark] .cl{border-color:var(--bd)}
+.cl{border-left:5px solid var(--sc,var(--ac))}
+.stat{border-radius:30px;box-shadow:none}
+.stat b{font-size:1.65rem;letter-spacing:-.02em}
+.chip,.sec-badge{width:48px;height:48px;border-radius:16px;box-shadow:0 8px 16px rgba(0,0,0,.08)}
+
+/* Barra superior */
+.ib{width:44px;height:44px;border:0;border-radius:15px;box-shadow:var(--sh)}
+.av{box-shadow:0 0 0 3px var(--ac),var(--sh)}
+.pill-saldo{border:0;border-radius:18px;box-shadow:0 4px 0 var(--edge),var(--sh)}
+.pill-saldo .pi{width:34px;height:34px;border-radius:12px;background:var(--g)}
+.pill-saldo .pp{background:var(--g)}
+
+/* Saludo */
+.eyebrow{letter-spacing:.22em}
+.eyebrow::before{width:30px;background:linear-gradient(90deg,var(--ac),var(--ac2))}
+.hero-greeting span{background:linear-gradient(90deg,var(--ac),var(--ac2));-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* Tarjeta principal pastel (!important porque theme() define el degradado) */
+.hero{border-radius:34px;border:0;border-bottom:8px solid color-mix(in srgb,var(--ac) 30%,var(--solid));
+  background:linear-gradient(145deg,color-mix(in srgb,var(--ac) 14%,var(--solid)),color-mix(in srgb,var(--ac) 30%,var(--solid)))!important}
+.hero::after,.grad-card::after{right:-60px;bottom:auto;top:28%;width:250px;height:250px;background:rgba(255,255,255,.14)}
+[data-theme=dark] .hero::after{background:rgba(255,255,255,.05)}
+.hero b{font-size:3.1rem}
+
+/* Tarjeta de degradado */
+.grad-card{border-radius:34px;padding:26px;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--ac) 85%,#fff) 0%,color-mix(in srgb,var(--ac) 65%,#7c2d2d) 55%,#6b8fce 100%)!important}
+[data-theme=dark] .grad-card{filter:saturate(.85) brightness(.9)}
+.grad-card b{font-size:3.2rem}
+.grad-card small{letter-spacing:.18em}
+.chip-gold{width:56px;height:42px;border-radius:13px}
+
+/* Botones y campos */
+.btn,.hero-search button,.land-enter,.sm.p,.theme-pill button.on{background:var(--g)}
+.btn,.hero-search button{border-radius:20px;box-shadow:0 4px 0 color-mix(in srgb,var(--ac) 60%,#000),0 12px 22px color-mix(in srgb,var(--ac) 25%,transparent)}
+.btn.red{background:#ef4444;box-shadow:0 4px 0 #b91c1c}
+.btn.alt{background:var(--solid);box-shadow:0 4px 0 var(--edge)}
+.hero-actions button{border:0;border-radius:22px;padding:15px 10px;color:color-mix(in srgb,var(--ac) 55%,var(--txt));box-shadow:var(--sh)}
+input,select,textarea,.hero-search input{border-radius:20px}
+.sm{border-radius:16px}
+.land-bar,.pill{border-color:transparent}
+
+/* Accesos rápidos */
+.g4{gap:16px;margin:20px 0}
+.tile{background:none;box-shadow:none;padding:0}
+[data-theme=dark] .tile{border-color:transparent}
+.tile i{width:100%;height:auto;aspect-ratio:1;border-radius:26px;font-size:1.45rem}
+.tile:nth-child(2) i{background:var(--p-blue);color:var(--ac2)}
+.tile:nth-child(3) i{background:var(--p-amber);color:#c98a2e}
+.tile:nth-child(4) i{background:var(--p-purple);color:#8b6cc9}
+
+/* Pestañas */
+.sub-tab{border-radius:28px;padding:14px 6px 10px;box-shadow:0 5px 0 var(--edge),var(--sh)}
+.sub-tab i{width:48px;height:48px;border-radius:16px}
+.sub-tab.on{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 8%,var(--solid))}
+.sub-tab.on i{background:var(--g);color:var(--on);transform:rotate(-4deg)}
+
+/* Navegación flotante */
+nav{height:84px;border:0;border-radius:36px;background:var(--solid)}
+nav button.on{transform:translateY(-16px)}
+nav button.on .ni{width:66px;height:64px;border:0;border-radius:24px;font-size:1.3rem;
+  background:color-mix(in srgb,var(--ac) 22%,var(--solid));color:color-mix(in srgb,var(--ac) 60%,var(--txt))}
+nav button:not(.on) span{position:absolute;opacity:0}
+nav button.on span{color:color-mix(in srgb,var(--ac) 60%,var(--txt))}
+
+/* Ventanas emergentes */
+.swal2-popup{border-radius:32px!important}
+.swal2-confirm,.swal2-cancel{border-radius:16px!important}
 </style>
 </head>
 <body>
